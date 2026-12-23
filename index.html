@@ -2,408 +2,307 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title id="txtHtmlTitle">BorcPay - Masraf ve Borç Bölüşümü</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>BorcPay</title>
+  <meta name="description" content="Ortak harcamaları bölüşün, kimin kime ne kadar borcu olduğunu görün, ödemeleri kaydedin.">
+  <meta name="theme-color" content="#0c1022">
+  <script>
+    // Sayfa çizilmeden önce çalışır, yanlış temanın bir an görünmesini engeller.
+    (function () {
+      let saved = null;
+      try { saved = localStorage.getItem('BORCPAY_THEME'); } catch (e) {}
+      const theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0a0f1d">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <!-- jsPDF & jsPDF-AutoTable for PDF Invoice Generation -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- PDF dökümü için jsPDF ve AutoTable (depoda tutulur, çevrimdışı da çalışır) -->
+  <script defer src="vendor/jspdf.umd.min.js"></script>
+  <script defer src="vendor/jspdf.plugin.autotable.min.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
   </script>
-  <style>
-    body {
-      font-family: 'Inter', sans-serif;
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #d6782b;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #ea580c;
-    }
-  </style>
 </head>
-<body class="bg-[#0a0f1d] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-orange-600 selection:text-white">
+<body>
 
-  <!-- Üst Başlık & Aksiyon Çubuğu -->
-  <header class="bg-[#0f172a] border-b border-slate-800/80 sticky top-0 z-30 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md shadow-orange-950/40">
-          <img src="logo.png" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </img>
-        </div>
+  <svg hidden>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9.5l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7l-4-4ZM14 3v4h4M12 11v6M9.5 14.5 12 17l2.5-2.5"/></symbol>
+  </svg>
+
+  <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <!-- Metinler I18N'den gelir: data-i18n içerik, data-i18n-placeholder / data-i18n-label ipucu ve erişilebilir ad. -->
+  <header class="topbar wrap">
+    <div class="topbar-inner glass">
+      <div class="brand">
+        <img src="logo.png" alt="">
         <div>
-          <h1 id="txtAppBrand" class="text-lg font-bold text-white tracking-tight leading-none">BorcPay</h1>
-          <p id="txtAppVersion" class="text-xs text-slate-400 mt-0.5">v1.2 &bull; Harcama & Borç Takası</p>
+          <h1 data-i18n="app.name"></h1>
+          <p data-i18n="app.version"></p>
         </div>
       </div>
-
-      <!-- Aksiyon Butonları: Geri Al, İleri Al, Sıfırla -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button 
-          id="btnUndo" 
-          type="button" 
-          disabled
-          class="flex items-center gap-1.5 text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200 bg-[#162035] hover:bg-[#1e2c47] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2m0 0l-4-4m4 4l4-4M3 10l4-4m-4 4l4 4"/>
-          </svg>
-          <span id="txtBtnUndo" class="hidden sm:inline">Geri Al</span>
+      <div class="toolbar">
+        <button id="btnUndo" type="button" class="btn" disabled data-i18n-label="actions.undoTitle">
+          <svg class="icon"><use href="#i-undo"/></svg><span data-i18n="actions.undo"></span>
         </button>
-
-        <button 
-          id="btnRedo" 
-          type="button" 
-          disabled
-          class="flex items-center gap-1.5 text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200 bg-[#162035] hover:bg-[#1e2c47] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a5 5 0 00-5 5v2m0 0l4-4m-4 4l-4-4m15-3l-4-4m4 4l-4 4"/>
-          </svg>
-          <span id="txtBtnRedo" class="hidden sm:inline">İleri Al</span>
+        <button id="btnRedo" type="button" class="btn" disabled data-i18n-label="actions.redoTitle">
+          <svg class="icon"><use href="#i-redo"/></svg><span data-i18n="actions.redo"></span>
         </button>
-
-        <div class="h-5 w-px bg-slate-800 mx-0.5"></div>
-
-        <button 
-          id="btnClearAll" 
-          type="button" 
-          class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-rose-900/60 bg-rose-950/30 text-rose-300 hover:bg-rose-900/50 hover:text-white transition-colors">
-          Sıfırla
+        <button id="btnClearAll" type="button" class="btn btn-danger" data-i18n-label="actions.resetTitle">
+          <svg class="icon"><use href="#i-reset"/></svg><span data-i18n="actions.reset"></span>
+        </button>
+        <button id="btnTheme" type="button" class="btn">
+          <svg class="icon theme-light"><use href="#i-sun"/></svg>
+          <svg class="icon theme-dark"><use href="#i-moon"/></svg>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- Genel İstatistik Kartları -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-[#0f172a] rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-md flex items-center justify-between">
-        <div>
-          <span id="lblStatTotalExpense" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Toplam Harcama</span>
-          <h3 id="statTotalExpense" class="text-2xl font-bold text-white mt-1">₺0,00</h3>
-        </div>
-        <div class="w-12 h-12 rounded-xl bg-indigo-950/50 border border-indigo-900/40 text-indigo-400 flex items-center justify-center text-xl">
-          🧾
-        </div>
-      </div>
-
-      <div class="bg-[#0f172a] rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-md flex items-center justify-between">
-        <div>
-          <span id="lblStatTotalPeople" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kişi Sayısı</span>
-          <h3 id="statTotalPeople" class="text-2xl font-bold text-white mt-1">0</h3>
-        </div>
-        <div class="w-12 h-12 rounded-xl bg-emerald-950/50 border border-emerald-900/40 text-emerald-400 flex items-center justify-center text-xl">
-          👥
-        </div>
-      </div>
-
-      <div class="bg-[#0f172a] rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-md flex items-center justify-between">
-        <div>
-          <span id="lblStatTotalItems" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ürün Sayısı</span>
-          <h3 id="statTotalItems" class="text-2xl font-bold text-white mt-1">0</h3>
-        </div>
-        <div class="w-12 h-12 rounded-xl bg-amber-950/50 border border-amber-900/40 text-amber-400 flex items-center justify-center text-xl">
-          🛍️
-        </div>
-      </div>
+  <main class="wrap">
+    <section class="stats">
+      <div class="stat glass"><span data-i18n="stats.totalExpense"></span><strong id="statTotalExpense"></strong></div>
+      <div class="stat glass"><span data-i18n="stats.peopleCount"></span><strong id="statTotalPeople"></strong></div>
+      <div class="stat glass"><span data-i18n="stats.itemCount"></span><strong id="statTotalItems"></strong></div>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-      <!-- Sol Sütun: Kişi ve Ürün Ekleme -->
-      <div class="lg:col-span-5 space-y-6">
-
-        <!-- Kişi Yönetimi Paneli -->
-        <div class="bg-[#0f172a] rounded-2xl p-5 border border-slate-800 shadow-md space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-white flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
-              <span id="txtPeopleTitle">Kişiler</span>
-            </h2>
-            <span id="badgePeopleCount" class="text-xs font-medium bg-[#162035] text-slate-300 border border-slate-700/60 px-2 py-0.5 rounded-full">0 kişi</span>
+    <div class="columns">
+      <!-- Sol sütun: kişi ve harcama ekleme -->
+      <div class="column">
+        <section class="panel glass">
+          <div class="panel-head">
+            <h2 data-i18n="people.title"></h2>
+            <span id="badgePeopleCount" class="badge"></span>
           </div>
-
-          <!-- Kişi Ekle Formu -->
-          <form id="personForm" class="flex gap-2">
-            <input 
-              id="personNameInput" 
-              type="text" 
-              placeholder="Örn: Ahmet, Ayşe..." 
-              required
-              class="flex-1 bg-[#131d31] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-            />
-            <button 
-              type="submit" 
-              class="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-medium rounded-xl text-sm transition-colors flex items-center gap-1 shadow-md shadow-orange-950/40">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-              <span id="txtBtnAddPerson">Ekle</span>
+          <form id="personForm" class="inline-form">
+            <label for="personNameInput" class="sr-only" data-i18n="people.nameLabel"></label>
+            <input id="personNameInput" class="control" type="text" required maxlength="60" autocomplete="off" data-i18n-placeholder="people.placeholder">
+            <button type="submit" class="btn btn-primary">
+              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.add"></span>
             </button>
           </form>
+          <div id="peopleListContainer" class="chips" style="margin-top: .875rem"></div>
+        </section>
 
-          <!-- Kişi Listesi (Rozetler) -->
-          <div id="peopleListContainer" class="flex flex-wrap gap-2 pt-1 min-h-[40px]">
-          </div>
-        </div>
-
-        <!-- Harcama / Ürün Ekleme Paneli -->
-        <div class="bg-[#0f172a] rounded-2xl p-5 border border-slate-800 shadow-md space-y-4">
-          <h2 class="font-semibold text-white flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span id="txtExpenseFormTitle">Yeni Harcama / Ürün Ekle</span>
-          </h2>
-
-          <form id="expenseForm" class="space-y-4">
-            <div>
-              <label id="lblExpenseTitle" class="block text-xs font-medium text-slate-300 mb-1">Ürün / Masraf Başlığı</label>
-              <input 
-                id="itemTitle" 
-                type="text" 
-                placeholder="Örn: Market alışverişi, Pizza, İçecekler" 
-                required
-                class="w-full bg-[#131d31] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-              />
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label id="lblExpenseAmount" class="block text-xs font-medium text-slate-300 mb-1">Tutar (₺)</label>
-                <div class="relative">
-                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-sm">₺</span>
-                  <input 
-                    id="itemAmount" 
-                    type="number" 
-                    step="0.01" 
-                    min="0.01" 
-                    placeholder="0.00" 
-                    required
-                    class="w-full bg-[#131d31] border border-slate-700 rounded-xl pl-8 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label id="lblExpensePayer" class="block text-xs font-medium text-slate-300 mb-1">Hesabı Kim Ödedi?</label>
-                <select 
-                  id="itemPayer" 
-                  required
-                  class="w-full bg-[#131d31] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all">
-                  <option value="" disabled selected>Kişi Seçin</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Bu Ürüne Kimler Ortak? -->
-            <div class="pt-2 border-t border-slate-800">
-              <div class="flex items-center justify-between mb-2">
-                <label id="lblConsumers" class="text-xs font-medium text-slate-300">Bu Ürüne Kimler Ortak?</label>
-                <div class="flex gap-2">
-                  <button type="button" id="btnSelectAllConsumers" class="text-xs text-orange-400 hover:text-orange-300 font-medium">Tümünü Seç</button>
-                  <span class="text-slate-600">|</span>
-                  <button type="button" id="btnClearConsumers" class="text-xs text-slate-400 hover:text-slate-200">Temizle</button>
-                </div>
-              </div>
-
-              <div id="consumerCheckboxes" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-2 bg-[#131d31] rounded-xl border border-slate-800">
-              </div>
-              <p id="consumerHelpText" class="text-[11px] text-slate-400 mt-1.5">Kişi başına düşecek miktar seçilen ortaklar arasında eşit bölünecektir.</p>
-            </div>
-
-            <button 
-              type="submit" 
-              class="w-full py-3 bg-gradient-to-r from-orange-600 to-yellow-600 hover:from-orange-500 hover:to-yellow-500 text-white font-medium rounded-xl text-sm transition-all shadow-md shadow-orange-950/40 flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-              <span id="txtBtnAddExpense">Harcamayı Listeye Ekle</span>
+        <section class="panel glass">
+          <div class="panel-head"><h2 data-i18n="expenses.title"></h2></div>
+          <form id="expenseForm" class="form">
+            <div id="addFields" class="form"></div>
+            <button type="submit" class="btn btn-primary btn-block">
+              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.addExpense"></span>
             </button>
           </form>
-        </div>
+        </section>
 
-      </div>
-
-      <!-- Sağ Sütun: Alışveriş Kalemleri & Hesaplaşma Sonuçları -->
-      <div class="lg:col-span-7 space-y-6">
-
-        <!-- Harcama Kalemleri Listesi -->
-        <div class="bg-[#0f172a] rounded-2xl p-5 border border-slate-800 shadow-md space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-white flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
-              <span id="txtExpensesListTitle">Alınan Ürünler & Masraflar</span>
-            </h2>
-            <span id="badgeExpenseCount" class="text-xs font-medium bg-[#162035] text-slate-300 border border-slate-700/60 px-2 py-0.5 rounded-full">0 kayıt</span>
-          </div>
-
-          <div id="expensesList" class="space-y-3 max-h-[360px] overflow-y-auto pr-1">
-          </div>
-        </div>
-
-        <!-- Hesaplaşma & Borç Sadeleştirme Planı -->
-        <div class="bg-[#0f172a] rounded-2xl p-5 border border-slate-800 shadow-md space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <section class="panel glass">
+          <div class="panel-head">
             <div>
-              <h2 class="font-semibold text-white flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
-                <span id="txtSettlementTitle">Hesaplaşma</span>
-              </h2>
-              <p id="txtSettlementSubtitle" class="text-xs text-slate-400 mt-0.5">En az işlemle borçları kapatma yöntemi</p>
+              <h2 data-i18n="backup.title"></h2>
+              <p id="lastBackup"></p>
             </div>
           </div>
-
-          <!-- Kişi Bazlı Bakiye Durumu -->
-          <div>
-            <h4 id="txtTableHeading" class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Bireysel Durum Tablosu</h4>
-            <div class="overflow-x-auto rounded-xl border border-slate-800 bg-[#131d31]">
-              <table class="w-full text-left text-xs sm:text-sm">
-                <thead class="bg-[#162035] text-slate-300 border-b border-slate-800 font-medium">
-                  <tr>
-                    <th id="thColPerson" class="py-2.5 px-3">Kişi</th>
-                    <th id="thColPaid" class="py-2.5 px-3 text-right">Ödediği</th>
-                    <th id="thColShare" class="py-2.5 px-3 text-right">Düşen Pay</th>
-                    <th id="thColNet" class="py-2.5 px-3 text-right">Net Durum</th>
-                  </tr>
-                </thead>
-                <tbody id="balancesTableBody" class="divide-y divide-slate-800/80">
-                </tbody>
-              </table>
-            </div>
+          <p id="backupNote" class="note"></p>
+          <div class="backup-actions">
+            <button id="btnExport" type="button" class="btn"><svg class="icon"><use href="#i-download"/></svg><span data-i18n="backup.export"></span></button>
+            <button id="btnImport" type="button" class="btn"><svg class="icon"><use href="#i-upload"/></svg><span data-i18n="backup.import"></span></button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden>
           </div>
-
-          <!-- Sadeleştirilmiş Transfer Planı -->
-          <div>
-            <h4 id="txtTransfersHeading" class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Borç Kapatma Transferleri</h4>
-            <div id="settlementsContainer" class="space-y-2">
-            </div>
-          </div>
-
-        </div>
-
+        </section>
       </div>
 
+      <!-- Sağ sütun: harcamalar ve hesaplaşma -->
+      <div class="column">
+        <section class="panel glass">
+          <div class="panel-head">
+            <h2 data-i18n="expenses.listTitle"></h2>
+            <span id="badgeExpenseCount" class="badge"></span>
+          </div>
+          <ul id="expensesList" class="list scroll-list"></ul>
+        </section>
+
+        <section class="panel glass">
+          <div class="panel-head">
+            <div>
+              <h2 data-i18n="settlement.title"></h2>
+              <p data-i18n="settlement.subtitle"></p>
+            </div>
+            <button id="btnAddPayment" type="button" class="btn btn-sm">
+              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.addPayment"></span>
+            </button>
+          </div>
+
+          <h3 class="sr-only" data-i18n="settlement.tableTitle"></h3>
+          <table class="balances">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="settlement.thPerson"></th>
+                <th scope="col" data-i18n="settlement.thPaid"></th>
+                <th scope="col" data-i18n="settlement.thShare"></th>
+                <th scope="col" data-i18n="settlement.thPayments"></th>
+                <th scope="col" data-i18n="settlement.thNet"></th>
+              </tr>
+            </thead>
+            <tbody id="balancesTableBody"></tbody>
+          </table>
+
+          <div class="sub">
+            <h3 data-i18n="settlement.transfersTitle"></h3>
+            <ul id="settlementsContainer" class="list"></ul>
+          </div>
+
+          <div class="sub">
+            <div class="sub-head">
+              <h3 data-i18n="payments.historyTitle"></h3>
+              <span id="badgePaymentCount" class="badge"></span>
+            </div>
+            <ul id="paymentsList" class="list scroll-list"></ul>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
 
-  <footer id="txtFooter" class="mt-auto border-t border-slate-800 bg-[#0f172a] py-4 text-center text-xs text-slate-400">
-    BorcPay &bull; Geri/İleri Al (Ctrl+Z / Ctrl+Y) destekli çevrim dışı masraf yöneticisi.
-  </footer>
+  <footer><span class="glass" data-i18n="app.footer"></span></footer>
 
-  <!-- Harcama Düzenleme Modalı (Popup) -->
-  <div id="editModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-[#0f172a] w-full max-w-lg rounded-2xl shadow-2xl border border-slate-800 overflow-hidden transform scale-95 transition-transform duration-200" id="editModalCard">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-[#131d31]">
-        <h3 class="font-semibold text-white flex items-center gap-2 text-base">
-          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-          <span id="txtEditModalTitle">Masraf / Ürünü Düzenle</span>
-        </h3>
-        <button id="btnCancelEditCross" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <form id="editExpenseForm" class="p-5 space-y-4">
-        <input type="hidden" id="editExpenseId" />
-
-        <div>
-          <label id="lblEditTitle" class="block text-xs font-medium text-slate-300 mb-1">Ürün / Masraf Başlığı</label>
-          <input 
-            id="editItemTitle" 
-            type="text" 
-            required
-            class="w-full bg-[#131d31] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-          />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label id="lblEditAmount" class="block text-xs font-medium text-slate-300 mb-1">Tutar (₺)</label>
-            <div class="relative">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-sm">₺</span>
-              <input 
-                id="editItemAmount" 
-                type="number" 
-                step="0.01" 
-                min="0.01" 
-                required
-                class="w-full bg-[#131d31] border border-slate-700 rounded-xl pl-8 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label id="lblEditPayer" class="block text-xs font-medium text-slate-300 mb-1">Hesabı Kim Ödedi?</label>
-            <select 
-              id="editItemPayer" 
-              required
-              class="w-full bg-[#131d31] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all">
-            </select>
-          </div>
-        </div>
-
-        <div class="pt-2 border-t border-slate-800">
-          <div class="flex items-center justify-between mb-2">
-            <label id="lblEditConsumers" class="text-xs font-medium text-slate-300">Bu Ürüne Kimler Ortak?</label>
-            <div class="flex gap-2">
-              <button type="button" id="btnEditSelectAllConsumers" class="text-xs text-orange-400 hover:text-orange-300 font-medium">Tümünü Seç</button>
-              <span class="text-slate-600">|</span>
-              <button type="button" id="btnEditClearConsumers" class="text-xs text-slate-400 hover:text-slate-200">Temizle</button>
-            </div>
-          </div>
-          <div id="editConsumerCheckboxes" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-2 bg-[#131d31] rounded-xl border border-slate-800">
-          </div>
-        </div>
-
-        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2.5">
-          <button 
-            type="button" 
-            id="btnCancelEdit"
-            class="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white text-sm font-medium transition-colors">
-            Vazgeç
-          </button>
-          <button 
-            type="submit" 
-            class="px-5 py-2.5 rounded-xl bg-yellow-600 hover:bg-yellow-700 text-white text-sm font-medium transition-colors shadow-sm flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-            <span id="txtBtnSaveChanges">Değişiklikleri Kaydet</span>
-          </button>
-        </div>
-      </form>
+  <!-- Harcama alanları: ekleme formu ve düzenleme penceresi aynı şablonu kullanır (createExpenseFields). -->
+  <template id="expenseFieldsTemplate">
+    <div class="field">
+      <label for="title" data-i18n="expenses.itemTitleLabel"></label>
+      <input id="title" class="control" type="text" required maxlength="120" autocomplete="off" data-i18n-placeholder="expenses.itemTitlePlaceholder">
     </div>
-  </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="amount" data-i18n="expenses.amountLabel"></label>
+        <div class="money"><input id="amount" class="control" type="number" inputmode="decimal" step="0.01" min="0.01" required data-i18n-placeholder="expenses.amountPlaceholder"></div>
+      </div>
+      <div class="field">
+        <label for="date" data-i18n="expenses.dateLabel"></label>
+        <input id="date" class="control" type="date" required>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label-row">
+        <label for="payer" data-i18n="expenses.payerLabel"></label>
+        <button id="payerToggle" type="button" class="link-btn"></button>
+      </div>
+      <select id="payer" class="control" required></select>
+      <div id="payers" class="split-list" role="group" data-i18n-group="expenses.payerLabel"></div>
+      <p id="payersNote" class="note" aria-live="polite"></p>
+    </div>
+    <div class="field">
+      <div class="label-row">
+        <span class="legend" data-i18n="expenses.consumersLabel"></span>
+        <span id="consumerTools">
+          <button id="selectAll" type="button" class="link-btn" data-i18n="actions.selectAll"></button>
+          <button id="clearAll" type="button" class="link-btn" data-i18n="actions.clear"></button>
+        </span>
+      </div>
+      <div id="modes" class="segmented" role="radiogroup" data-i18n-group="expenses.splitLabel">
+        <label><input type="radio" value="equal"><span data-i18n="expenses.splitEqual"></span></label>
+        <label><input type="radio" value="amount"><span data-i18n="expenses.splitAmount"></span></label>
+        <label><input type="radio" value="share"><span data-i18n="expenses.splitShare"></span></label>
+      </div>
+      <div id="consumers" role="group" data-i18n-group="expenses.consumersLabel"></div>
+      <p id="splitNote" class="note" aria-live="polite"></p>
+    </div>
+  </template>
 
-  <!-- Özel Bildirim Kutusu (Toast) -->
-  <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50 bg-[#162035] text-white border border-slate-700 text-sm px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2">
-    <span id="toastIcon">✨</span>
-    <span id="toastMessage">İşlem başarıyla gerçekleşti!</span>
-  </div>
+  <!-- Harcama düzenleme penceresi -->
+  <dialog id="editModal" class="glass" aria-labelledby="editModalTitle">
+    <form id="editExpenseForm" class="form">
+      <div class="panel-head">
+        <h2 id="editModalTitle" data-i18n="modal.title"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <input type="hidden" id="editExpenseId">
+      <div id="editFields" class="form"></div>
+      <p id="editError" class="note bad" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog data-i18n="actions.cancel"></button>
+        <button type="submit" class="btn btn-primary"><svg class="icon"><use href="#i-check"/></svg><span data-i18n="actions.saveChanges"></span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ödeme ekleme / düzenleme penceresi -->
+  <dialog id="paymentModal" class="glass" aria-labelledby="paymentModalTitle">
+    <form id="paymentForm" class="form">
+      <div class="panel-head">
+        <h2 id="paymentModalTitle"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <input type="hidden" id="paymentId">
+      <div class="form-row">
+        <div class="field">
+          <label for="paymentFrom" data-i18n="payments.fromLabel"></label>
+          <select id="paymentFrom" class="control" required></select>
+        </div>
+        <div class="field">
+          <label for="paymentTo" data-i18n="payments.toLabel"></label>
+          <select id="paymentTo" class="control" required></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="paymentAmount" data-i18n="payments.amountLabel"></label>
+          <div class="money"><input id="paymentAmount" class="control" type="number" inputmode="decimal" step="0.01" min="0.01" required data-i18n-placeholder="expenses.amountPlaceholder"></div>
+        </div>
+        <div class="field">
+          <label for="paymentDate" data-i18n="payments.dateLabel"></label>
+          <input id="paymentDate" class="control" type="date" required>
+        </div>
+      </div>
+      <p id="paymentHint" class="note" aria-live="polite" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog data-i18n="actions.cancel"></button>
+        <button type="submit" class="btn btn-primary"><svg class="icon"><use href="#i-check"/></svg><span data-i18n="actions.savePayment"></span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Onay penceresi -->
+  <dialog id="confirmDialog" class="glass" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <form method="dialog" class="form">
+      <h2 id="confirmTitle" style="font-size: 1.0625rem"></h2>
+      <p id="confirmText"></p>
+      <div class="dialog-actions">
+        <button class="btn" data-i18n="actions.cancel"></button>
+        <button id="confirmOk" class="btn btn-danger"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast glass" role="status"></div>
 
   <script>
     // --- LOCALES (TÜM METİNLERİN TEK MERKEZİ) ---
-    const DEFAULT_I18N = {
+    const I18N = {
       app: {
         title: "BorcPay",
         name: "BorcPay",
-        version: "v1.1 • by Scoffi",
-        footer: "BorcPay v1.1 • by Scoffi. All rights reserved."
+        version: "v2.0 • by Scoffi and Furkna",
+        footer: "BorcPay v2.0 • by Scoffi and Furkna. All rights reserved."
       },
       actions: {
         undo: "Geri Al",
@@ -412,25 +311,36 @@
         redoTitle: "İleri Al (Ctrl+Y)",
         reset: "Sıfırla",
         resetTitle: "Tüm Listeyi Temizle",
+        toLightTheme: "Açık temaya geç",
+        toDarkTheme: "Koyu temaya geç",
         add: "Ekle",
         addExpense: "Harcamayı Listeye Ekle",
+        addPayment: "Ödeme Ekle",
+        pay: "Ödeme Yap",
+        payTitle: "{from} → {to} ödemesini kaydet",
+        savePayment: "Ödemeyi Kaydet",
         selectAll: "Tümünü Seç",
         clear: "Temizle",
         editExpenseTitle: "Harcamayı Düzenle",
         removeExpenseTitle: "Harcamayı Sil",
+        editPaymentTitle: "Ödemeyi Düzenle",
+        removePaymentTitle: "Ödemeyi Sil",
         removePersonTitle: "Kişiyi Sil",
+        delete: "Sil",
         cancel: "Vazgeç",
+        close: "Kapat",
         saveChanges: "Değişiklikleri Kaydet",
-        downloadInvoice: "Fatura İndir",
+        downloadInvoice: "PDF",
         downloadInvoiceTitle: "Kişisel PDF Harcama ve Borç Faturası İndir"
       },
       stats: {
         totalExpense: "Toplam Harcama",
         peopleCount: "Kişi Sayısı",
-        itemCount: "Ürün / Masraf Kalemi"
+        itemCount: "Harcama Sayısı"
       },
       people: {
         title: "Gruptaki Kişiler",
+        nameLabel: "Kişi adı",
         placeholder: "Örn: Ahmet, Ayşe...",
         countBadge: "{count} kişi",
         emptyState: "Henüz kimse eklenmedi. Yukarıdan kişi ekleyerek başlayın.",
@@ -442,18 +352,39 @@
         itemTitlePlaceholder: "Örn: Market alışverişi, Pizza, İçecekler",
         amountLabel: "Tutar (₺)",
         amountPlaceholder: "0.00",
+        dateLabel: "Harcama Tarihi",
         payerLabel: "Hesabı Kim Ödedi?",
         selectPersonPrompt: "Kişi Seçin",
         consumersLabel: "Bu Ürüne Kimler Ortak?",
-        consumerHelp: "Kişi başına düşecek miktar seçilen ortaklar arasında eşit bölünecektir.",
+        multiplePayers: "Birden fazla kişi ödedi",
+        singlePayer: "Tek kişi ödedi",
+        payersLeft: "Ödeyenlere yazılacak {amount} kaldı.",
+        payersOver: "Ödeyenlerin toplamı, harcamadan {amount} fazla.",
+        payersMatch: "Ödeyenlerin toplamı harcamayla eşit.",
+        splitLabel: "Bölüşüm Yöntemi",
+        splitEqual: "Eşit",
+        splitAmount: "Tutar",
+        splitShare: "Pay",
+        equalHelp: "Tutar, seçilen ortaklar arasında eşit bölünür.",
+        splitLeft: "Ortaklara dağıtılacak {amount} kaldı.",
+        splitOver: "Ortakların toplamı, harcamadan {amount} fazla.",
+        splitMatch: "Harcamanın tamamı dağıtıldı.",
+        amountHelp: "Her ortağın payını ₺ olarak yazın. Boş bırakılan kişi ortak sayılmaz.",
+        shareHelp: "Oran yazın: çift için 2, tek kişi için 1 gibi. Boş bırakılan kişi ortak sayılmaz.",
+        shareUnit: "pay",
+        payerOf: "{name} ne kadar ödedi?",
+        shareOf: "{name} kişisinin payı",
         noPeoplePrompt: "Lütfen önce kişi ekleyin.",
         listTitle: "Alınan Ürünler & Masraflar",
         countBadge: "{count} kayıt",
         emptyTitle: "Henüz eklenmiş bir harcama yok.",
-        emptySubtitle: "Sol kısımdaki formdan aldığınız ürünleri ekleyebilirsiniz.",
+        emptySubtitle: "Formdan aldığınız ürünleri ekleyebilirsiniz.",
         payerBadge: "Ödeyen: {name}",
         partnersCount: "Ortaklar ({count}):",
         costPerHead: "Kişi başı: {amount}",
+        noDate: "Tarih yok",
+        enteredAt: "Girildi: {date}",
+        incomplete: "Bilgisi eksik, hesaba katılmıyor. Düzenleyerek tamamlayın.",
         unknownPerson: "Bilinmeyen Kişi"
       },
       settlement: {
@@ -463,17 +394,67 @@
         thPerson: "Kişi",
         thPaid: "Ödediği",
         thShare: "Düşen Pay",
+        thPayments: "Borç Ödemesi",
         thNet: "Net Durum",
-        emptyTable: "Veri bulunmuyor.",
-        statusBalanced: "0 ₺ (Dengede)",
-        statusCreditor: "+{amount} (Alacaklı)",
-        statusDebtor: "{amount} (Borçlu)",
+        paymentSent: "{amount} verdi",
+        paymentReceived: "{amount} aldı",
+        emptyTable: "Kişi ekleyince herkesin durumu burada görünür.",
+        statusBalanced: "Dengede",
+        statusCreditor: "{amount} alacaklı",
+        statusDebtor: "{amount} borçlu",
         transfersTitle: "Borç Transferleri",
-        transfersEmpty: "Harika! Kimsenin kimseye borcu kalmadı veya henüz harcama girilmedi.",
-        willPayText: "ödeyecek →"
+        transfersEmpty: "Harcama ekleyince kimin kime ne kadar ödeyeceği burada görünür.",
+        transfersSettled: "Harika! Kimsenin kimseye borcu kalmadı.",
+        willPayText: "ödeyecek"
+      },
+      payments: {
+        addTitle: "Ödeme Ekle",
+        editTitle: "Ödemeyi Düzenle",
+        fromLabel: "Kim Ödüyor?",
+        toLabel: "Kime Ödüyor?",
+        amountLabel: "Ödenen Tutar (₺)",
+        dateLabel: "Ödeme Tarihi",
+        historyTitle: "Ödeme Geçmişi",
+        countBadge: "{count} ödeme",
+        empty: "Henüz kaydedilmiş bir ödeme yok.",
+        paidText: "ödedi",
+        samePerson: "Ödeyen ve alan aynı kişi olamaz.",
+        hintSettled: "Bu ödemeyle {from} kişisinin borcu kapanır.",
+        hintRemaining: "Bu ödemeden sonra {from} kişisinin {amount} borcu kalır.",
+        hintNoDebt: "{from} kişisinin borcu yok. Kaydederseniz bu tutar kadar alacaklı olur.",
+        hintOverDebt: "Tutar, {from} kişisinin {amount} borcundan fazla. Kaydederseniz fazlası kadar alacaklı olur.",
+        hintOverCredit: "Tutar, {to} kişisinin {amount} alacağından fazla. Kaydederseniz {to} fazlası kadar borçlu olur."
       },
       modal: {
         title: "Masraf / Ürünü Düzenle"
+      },
+      confirm: {
+        personTitle: "{name} silinsin mi?",
+        personDeletes: "{records} kaydı da silinir.",
+        expenseCount: "{count} harcama",
+        paymentCount: "{count} ödeme",
+        and: " ve ",
+        personResplits: "{count} harcama kalan ortaklar arasında yeniden bölünür.",
+        resetTitle: "Tüm kayıtlar silinsin mi?",
+        resetText: "Kişiler, harcamalar ve ödemeler silinir. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz."
+      },
+      backup: {
+        title: "Yedekleme",
+        export: "Yedeği İndir",
+        import: "Yedekten Yükle",
+        filePrefix: "borcpay-yedek-{date}.json",
+        last: "Son yedek: {date}",
+        never: "Henüz yedek alınmadı",
+        note: "Kayıtlar yalnızca bu tarayıcıda durur. Tarayıcı verisi silinirse yedekten geri yükleyebilirsiniz.",
+        overdue: "Son yedeğin üzerinden 30 günden fazla geçti. Yeni bir yedek indirin.",
+        confirmTitle: "Yedek yüklensin mi?",
+        confirmText: "Yedekte {people} kişi, {expenses} harcama ve {payments} ödeme var. Şu anki kayıtların yerine geçer. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz.",
+        confirmOk: "Yükle",
+        exported: "Yedek indirildi.",
+        imported: "Yedek yüklendi.",
+        nothing: "Yedeklenecek kayıt yok.",
+        invalid: "Bu dosya bir BorcPay yedeği değil ya da bozuk. Kayıtlarınız değişmedi.",
+        tooNew: "Bu yedek daha yeni bir BorcPay sürümüyle alınmış. Kayıtlarınız değişmedi."
       },
       invoicePdf: {
         header: "BORCPAY - HARCAMA VE BORC DOKUMU",
@@ -482,6 +463,7 @@
         recipientLabel: "Odenecek Kisi : {name}",
         dateLabel: "Duzenlenme Tarihi : {date}",
         thIndex: "#",
+        thDate: "Tarih",
         thItem: "Urun / Masraf Basligi",
         thPayer: "Odeyen",
         thTotal: "Toplam Tutar",
@@ -491,10 +473,15 @@
         paidItemsTitle: "Odenmis Urunler:",
         thPaidItem: "Odenen Kalem",
         thPaidAmount: "Odenen Tutar",
+        paymentsTitle: "Borc Odemeleri:",
+        thFrom: "Odeyen",
+        thTo: "Alan",
         summaryTitle: "HESAP OZETI",
-        grossDebt: "Brüt Borç :",
-        paidAmount: "Odenen Tutar :",
-        netDebt: "Net Borç :",
+        grossDebt: "Payina Dusen Toplam :",
+        paidAmount: "Odedigi Harcamalar :",
+        paymentsSent: "Yaptigi Borc Odemeleri :",
+        paymentsReceived: "Aldigi Borc Odemeleri :",
+        netDebt: "Kalan Borc :",
         actionToPay: "> {name} kişisine ödenecek:",
         footerNote: "BorcPay ile otomatik olusturulmustur.",
         filePrefix: "fatura_{name}_borcpay.pdf",
@@ -504,19 +491,25 @@
         duplicatePerson: "Bu isimde bir kişi zaten grupta var!",
         personAdded: "{name} gruba eklendi!",
         requirePerson: "Lütfen önce en az bir kişi ekleyin!",
+        requireTwoPeople: "Ödeme kaydetmek için en az iki kişi ekleyin!",
         requireTitle: "Lütfen ürün veya masraf başlığı girin!",
         requireAmount: "Geçerli bir tutar giriniz!",
         requirePayer: "Lütfen ödeyen kişiyi seçin!",
+        payersMismatch: "Ödeyenlerin toplamı harcama tutarına eşit olmalı!",
+        splitMismatch: "Ortakların payları toplamı harcama tutarına eşit olmalı!",
         requireConsumer: "Lütfen bu masrafa en az 1 ortak kişi seçin!",
         expenseSaved: "Harcama kaydedildi!",
-        fillAllFields: "Lütfen tüm alanları eksiksiz doldurun!",
         expenseUpdated: "Masraf güncellendi!",
         personDeleted: "{name} silindi.",
         expenseDeleted: "Harcama kaydı silindi.",
+        paymentSaved: "Ödeme kaydedildi!",
+        paymentUpdated: "Ödeme güncellendi!",
+        paymentDeleted: "Ödeme kaydı silindi.",
         undoSuccess: "Son işlem geri alındı.",
         redoSuccess: "İşlem yinelendi.",
-        resetConfirm: "Tüm kayıtları sıfırlamak istediğinize emin misiniz?",
         resetSuccess: "Tüm liste temizlendi.",
+        saveFailed: "Kayıt tarayıcıya yazılamadı. Sayfayı kapatırsanız değişiklikler kaybolabilir.",
+        loadFailed: "Kayıtlı veri okunamadı. Bir kopyası tarayıcıda saklandı.",
         pdfNotReady: "PDF modülü henüz hazır değil. Lütfen biraz bekleyin.",
         personNotFound: "Kişi bilgisi bulunamadı!",
         pdfDownloaded: "{name} için PDF faturası indirildi!",
@@ -524,105 +517,59 @@
       }
     };
 
-    let I18N = DEFAULT_I18N;
-
-    async function loadExternalLocales() {
-      try {
-        const response = await fetch('./locales.json');
-        if (!response.ok) {
-          throw new Error('locales.json yüklenemedi: ' + response.statusText);
-        }
-        const data = await response.json();
-        I18N = {
-          ...DEFAULT_I18N,
-          ...data,
-          app: { ...DEFAULT_I18N.app, ...(data.app || {}) },
-          actions: { ...DEFAULT_I18N.actions, ...(data.actions || {}) },
-          stats: { ...DEFAULT_I18N.stats, ...(data.stats || {}) },
-          people: { ...DEFAULT_I18N.people, ...(data.people || {}) },
-          expenses: { ...DEFAULT_I18N.expenses, ...(data.expenses || {}) },
-          settlement: { ...DEFAULT_I18N.settlement, ...(data.settlement || {}) },
-          modal: { ...DEFAULT_I18N.modal, ...(data.modal || {}) },
-          invoicePdf: { ...DEFAULT_I18N.invoicePdf, ...(data.invoicePdf || {}) },
-          messages: { ...DEFAULT_I18N.messages, ...(data.messages || {}) }
-        };
-      } catch (err) {
-        console.warn('Harici locales.json yüklenirken bir durum oluştu (yerel fallback aktif):', err);
-      }
-    }
-
     function t(template, params = {}) {
       if (!template) return '';
       return template.replace(/\{(\w+)\}/g, (_, key) => params[key] !== undefined ? params[key] : `{${key}}`);
     }
 
-    function initStaticLocales() {
-      document.title = I18N.app.title;
-      document.getElementById('txtHtmlTitle').textContent = I18N.app.title;
-      document.getElementById('txtAppBrand').textContent = I18N.app.name;
-      document.getElementById('txtAppVersion').textContent = I18N.app.version;
-      document.getElementById('txtFooter').textContent = I18N.app.footer;
-
-      const btnUndo = document.getElementById('btnUndo');
-      btnUndo.title = I18N.actions.undoTitle;
-      document.getElementById('txtBtnUndo').textContent = I18N.actions.undo;
-
-      const btnRedo = document.getElementById('btnRedo');
-      btnRedo.title = I18N.actions.redoTitle;
-      document.getElementById('txtBtnRedo').textContent = I18N.actions.redo;
-
-      const btnClear = document.getElementById('btnClearAll');
-      btnClear.title = I18N.actions.resetTitle;
-      btnClear.textContent = I18N.actions.reset;
-
-      document.getElementById('lblStatTotalExpense').textContent = I18N.stats.totalExpense;
-      document.getElementById('lblStatTotalPeople').textContent = I18N.stats.peopleCount;
-      document.getElementById('lblStatTotalItems').textContent = I18N.stats.itemCount;
-
-      document.getElementById('txtPeopleTitle').textContent = I18N.people.title;
-      document.getElementById('personNameInput').placeholder = I18N.people.placeholder;
-      document.getElementById('txtBtnAddPerson').textContent = I18N.actions.add;
-
-      document.getElementById('txtExpenseFormTitle').textContent = I18N.expenses.title;
-      document.getElementById('lblExpenseTitle').textContent = I18N.expenses.itemTitleLabel;
-      document.getElementById('itemTitle').placeholder = I18N.expenses.itemTitlePlaceholder;
-      document.getElementById('lblExpenseAmount').textContent = I18N.expenses.amountLabel;
-      document.getElementById('itemAmount').placeholder = I18N.expenses.amountPlaceholder;
-      document.getElementById('lblExpensePayer').textContent = I18N.expenses.payerLabel;
-      document.getElementById('lblConsumers').textContent = I18N.expenses.consumersLabel;
-      document.getElementById('btnSelectAllConsumers').textContent = I18N.actions.selectAll;
-      document.getElementById('btnClearConsumers').textContent = I18N.actions.clear;
-      document.getElementById('consumerHelpText').textContent = I18N.expenses.consumerHelp;
-      document.getElementById('txtBtnAddExpense').textContent = I18N.actions.addExpense;
-
-      document.getElementById('txtExpensesListTitle').textContent = I18N.expenses.listTitle;
-      document.getElementById('txtSettlementTitle').textContent = I18N.settlement.title;
-      document.getElementById('txtSettlementSubtitle').textContent = I18N.settlement.subtitle;
-      document.getElementById('txtTableHeading').textContent = I18N.settlement.tableTitle;
-      document.getElementById('thColPerson').textContent = I18N.settlement.thPerson;
-      document.getElementById('thColPaid').textContent = I18N.settlement.thPaid;
-      document.getElementById('thColShare').textContent = I18N.settlement.thShare;
-      document.getElementById('thColNet').textContent = I18N.settlement.thNet;
-      document.getElementById('txtTransfersHeading').textContent = I18N.settlement.transfersTitle;
-
-      document.getElementById('txtEditModalTitle').textContent = I18N.modal.title;
-      document.getElementById('lblEditTitle').textContent = I18N.expenses.itemTitleLabel;
-      document.getElementById('lblEditAmount').textContent = I18N.expenses.amountLabel;
-      document.getElementById('lblEditPayer').textContent = I18N.expenses.payerLabel;
-      document.getElementById('lblEditConsumers').textContent = I18N.expenses.consumersLabel;
-      document.getElementById('btnEditSelectAllConsumers').textContent = I18N.actions.selectAll;
-      document.getElementById('btnEditClearConsumers').textContent = I18N.actions.clear;
-      document.getElementById('btnCancelEdit').textContent = I18N.actions.cancel;
-      document.getElementById('txtBtnSaveChanges').textContent = I18N.actions.saveChanges;
+    function lookupText(path) {
+      const [section, key] = path.split('.');
+      return (I18N[section] && I18N[section][key]) || '';
     }
 
+    function setLabel(el, text) {
+      el.title = text;
+      el.setAttribute('aria-label', text);
+    }
+
+    function initStaticLocales() {
+      document.title = I18N.app.title;
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = lookupText(el.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = lookupText(el.dataset.i18nPlaceholder); });
+      document.querySelectorAll('[data-i18n-label]').forEach(el => setLabel(el, lookupText(el.dataset.i18nLabel)));
+      document.querySelectorAll('[data-i18n-group]').forEach(el => el.setAttribute('aria-label', lookupText(el.dataset.i18nGroup)));
+      applyTheme(document.documentElement.dataset.theme);
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    // --- TEMA ---
+    const THEME_KEY = 'BORCPAY_THEME';
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3ebe6' : '#0c1022';
+      setLabel($('btnTheme'), theme === 'light' ? I18N.actions.toDarkTheme : I18N.actions.toLightTheme);
+    }
+
+    $('btnTheme').addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    });
+
+    matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (!saved) applyTheme(e.matches ? 'light' : 'dark');
+    });
+
+    // --- DURUM ---
     const STORAGE_KEY = 'MASRAFPAY_DATA_V1';
 
-    let state = {
-      people: [],
-      expenses: []
-    };
+    const emptyState = () => ({ people: [], expenses: [], payments: [] });
 
+    let state = emptyState();
     let undoStack = [];
     let redoStack = [];
 
@@ -640,387 +587,442 @@
     }
 
     function updateUndoRedoButtons() {
-      const btnUndo = document.getElementById('btnUndo');
-      const btnRedo = document.getElementById('btnRedo');
-      if (btnUndo) btnUndo.disabled = undoStack.length === 0;
-      if (btnRedo) btnRedo.disabled = redoStack.length === 0;
+      $('btnUndo').disabled = undoStack.length === 0;
+      $('btnRedo').disabled = redoStack.length === 0;
     }
 
     function undoAction() {
       if (undoStack.length === 0) return;
       redoStack.push(cloneState(state));
       state = undoStack.pop();
-      saveState();
-      render();
-      updateUndoRedoButtons();
-      showToast(I18N.messages.undoSuccess, '↩️');
+      commit(I18N.messages.undoSuccess, '↩️');
     }
 
     function redoAction() {
       if (redoStack.length === 0) return;
       undoStack.push(cloneState(state));
       state = redoStack.pop();
-      saveState();
+      commit(I18N.messages.redoSuccess, '↪️');
+    }
+
+    // Değişikliği kaydeder, ekranı yeniler ve kullanıcıya bildirir.
+    function commit(message, icon) {
+      const saved = saveState();
       render();
-      updateUndoRedoButtons();
-      showToast(I18N.messages.redoSuccess, '↪️');
+      if (saved) showToast(message, icon);
+      else showToast(I18N.messages.saveFailed, '⚠️');
     }
 
     function generateId() {
-      return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
-    }
-
-    function formatMoney(amount) {
-      return new Intl.NumberFormat('tr-TR', {
-        style: 'currency',
-        currency: 'TRY',
-        minimumFractionDigits: 2
-      }).format(amount || 0);
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
       } catch (e) {
         console.error("Kayıt hatası:", e);
+        return false;
       }
+    }
+
+    // v1.1 kayıtlarında tarih yok, ama id'nin ilk 8 karakteri oluşturulma anını taşıyor.
+    function createdAtFromId(id) {
+      if (!/^[0-9a-z]{9,}$/.test(id)) return null;
+      const ms = parseInt(id.slice(0, 8), 36);
+      const plausible = ms > Date.UTC(2020, 0, 1) && ms < Date.now() + 86400000;
+      return plausible ? new Date(ms).toISOString() : null;
+    }
+
+    const isDateStr = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+    function normalizeRecord(raw) {
+      const id = String(raw.id || generateId());
+      const createdAt = raw.createdAt && !isNaN(Date.parse(raw.createdAt)) ? raw.createdAt : createdAtFromId(id);
+      return {
+        id,
+        amount: Math.max(0, fromKurus(toKurus(raw.amount))),
+        date: isDateStr(raw.date) ? raw.date : (createdAt ? toDateStr(new Date(createdAt)) : null),
+        createdAt
+      };
+    }
+
+    const list = (value) => (Array.isArray(value) ? value : []).filter(item => item && typeof item === 'object');
+
+    // payers: kim ne kadar ödedi. shares: 'amount' yönteminde ₺, 'share' yönteminde oran; 'equal' için boş.
+    function normalizeExpense(raw, known) {
+      const record = normalizeRecord(raw);
+      // v1.1 kayıtlarında tek ödeyen (payerId) ve yalnızca eşit bölüşüm vardı.
+      const rawPayers = Array.isArray(raw.payers) ? list(raw.payers) : [{ id: raw.payerId, amount: record.amount }];
+      const payers = rawPayers
+        .filter((p, i) => known.has(p.id) && rawPayers.findIndex(q => q.id === p.id) === i)
+        .map(p => ({ id: p.id, amount: Math.max(0, fromKurus(toKurus(p.amount))) }));
+
+      const splitMode = ['amount', 'share'].includes(raw.splitMode) ? raw.splitMode : 'equal';
+      let consumerIds = [...new Set(Array.isArray(raw.consumerIds) ? raw.consumerIds : [])].filter(id => known.has(id));
+      const shares = {};
+      if (splitMode !== 'equal') {
+        consumerIds = consumerIds.filter(id => toKurus((raw.shares || {})[id]) > 0);
+        consumerIds.forEach(id => { shares[id] = fromKurus(toKurus(raw.shares[id])); });
+      }
+      return { ...record, title: String(raw.title || ''), payers, splitMode, consumerIds, shares };
+    }
+
+    function normalizeState(data) {
+      const people = list(data && data.people)
+        .filter(p => p.id && p.name)
+        .map(p => ({ id: String(p.id), name: String(p.name) }));
+      const known = new Set(people.map(p => p.id));
+
+      return {
+        people,
+        expenses: list(data && data.expenses).map(raw => normalizeExpense(raw, known)),
+        payments: list(data && data.payments)
+          .filter(raw => known.has(raw.fromId) && known.has(raw.toId) && raw.fromId !== raw.toId)
+          .map(raw => ({ ...normalizeRecord(raw), fromId: raw.fromId, toId: raw.toId }))
+      };
     }
 
     function loadState() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          state.people = Array.isArray(parsed.people) ? parsed.people : [];
-          state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
-        } catch (e) {
-          console.error("Kayıtlı veri okunamadı", e);
-          state = { people: [], expenses: [] };
-        }
+      let saved = null;
+      try {
+        saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = normalizeState(JSON.parse(saved));
+      } catch (e) {
+        console.error("Kayıtlı veri okunamadı", e);
+        state = emptyState();
+        // Bir sonraki kayıt üzerine yazacağı için bozuk verinin kopyası saklanır.
+        try { if (saved) localStorage.setItem(STORAGE_KEY + '_YEDEK', saved); } catch (err) {}
+        showToast(I18N.messages.loadFailed, '⚠️');
       }
     }
+
+    // --- BİÇİMLENDİRME ---
+    const moneyFormat = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 2 });
+
+    function formatMoney(amount) {
+      return moneyFormat.format(amount || 0);
+    }
+
+    // Hesaplar tam sayı kuruşla yapılır, böylece bölüşümde kuruş kaybolmaz.
+    const toKurus = (amount) => Math.round((Number(amount) || 0) * 100);
+    const fromKurus = (kurus) => kurus / 100;
+
+    // Yerel takvim günü. toISOString() UTC günü verdiği için gece yarısından sonra bir gün geri kalırdı.
+    function toDateStr(date) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    const todayStr = () => toDateStr(new Date());
+
+    function formatDate(dateStr) {
+      if (!dateStr) return I18N.expenses.noDate;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function dateMetaHtml(record) {
+      let html = `${icon('calendar')}${escapeHtml(formatDate(record.date))}`;
+      const enteredOn = record.createdAt ? toDateStr(new Date(record.createdAt)) : null;
+      if (enteredOn && enteredOn !== record.date) {
+        html += ` &bull; ${escapeHtml(t(I18N.expenses.enteredAt, { date: formatDate(enteredOn) }))}`;
+      }
+      return html;
+    }
+
+    // En yeni tarih üstte, aynı gün içinde son girilen üstte. Tarihsizler sonda.
+    function newestFirst(records) {
+      return [...records].sort((a, b) =>
+        (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+    }
+
+    const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+    function escapeHtml(string) {
+      if (!string) return '';
+      return String(string)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function personName(id, fallback = I18N.expenses.unknownPerson) {
+      const person = state.people.find(p => p.id === id);
+      return person ? person.name : fallback;
+    }
+
+    let toastTimer = null;
 
     function showToast(message, icon = '✓') {
-      const toast = document.getElementById('toast');
-      const toastMessage = document.getElementById('toastMessage');
-      const toastIcon = document.getElementById('toastIcon');
-
-      if (!toast || !toastMessage || !toastIcon) return;
-
-      toastMessage.textContent = message;
-      toastIcon.textContent = icon;
-
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      toast.classList.add('translate-y-0', 'opacity-100');
-
-      setTimeout(() => {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 2500);
+      const toast = $('toast');
+      toast.textContent = `${icon} ${message}`;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
     }
 
-    function calculateSettlement() {
-      const balances = {};
-      const totalPaid = {};
-      const totalConsumed = {};
+    // --- HESAPLAMA ---
+    const sumKurus = (amounts) => amounts.reduce((sum, amount) => sum + toKurus(amount), 0);
 
-      state.people.forEach(p => {
-        balances[p.id] = 0;
-        totalPaid[p.id] = 0;
-        totalConsumed[p.id] = 0;
-      });
+    function isCountable(exp) {
+      const total = toKurus(exp.amount);
+      return total > 0 && exp.consumerIds.length > 0
+        && sumKurus(exp.payers.map(p => p.amount)) === total
+        && (exp.splitMode !== 'amount' || sumKurus(Object.values(exp.shares)) === total);
+    }
 
-      state.expenses.forEach(exp => {
-        const amount = Number(exp.amount) || 0;
-        if (balances[exp.payerId] !== undefined) {
-          balances[exp.payerId] += amount;
-          totalPaid[exp.payerId] += amount;
-        }
+    // Kuruşu ağırlıklara göre böler. Tam bölünmeyen kuruşlar, kalanı en büyük olandan başlayarak
+    // birer birer dağıtılır (eşitlikte listedeki sırayla), böylece toplam hep korunur.
+    function splitByWeight(total, ids, weights) {
+      const weightSum = weights.reduce((sum, w) => sum + w, 0);
+      const parts = ids.map((id, i) => ({
+        id,
+        amount: Math.floor(total * weights[i] / weightSum),
+        rest: (total * weights[i]) % weightSum
+      }));
+      const left = total - parts.reduce((sum, p) => sum + p.amount, 0);
+      [...parts].sort((a, b) => b.rest - a.rest).slice(0, left).forEach(p => { p.amount += 1; });
+      return new Map(parts.map(p => [p.id, p.amount]));
+    }
 
-        if (exp.consumerIds && exp.consumerIds.length > 0) {
-          const splitAmount = amount / exp.consumerIds.length;
-          exp.consumerIds.forEach(cId => {
-            if (balances[cId] !== undefined) {
-              balances[cId] -= splitAmount;
-              totalConsumed[cId] += splitAmount;
-            }
-          });
-        }
-      });
+    // Her ortağa düşen pay (kuruş).
+    function splitExpense(exp) {
+      const ids = exp.consumerIds;
+      if (exp.splitMode === 'amount') return new Map(ids.map(id => [id, toKurus(exp.shares[id])]));
+      const weights = ids.map(id => exp.splitMode === 'share' ? toKurus(exp.shares[id]) : 1);
+      return splitByWeight(toKurus(exp.amount), ids, weights);
+    }
 
-      let debtors = [];
-      let creditors = [];
-
-      for (const person of state.people) {
-        const net = Math.round(balances[person.id] * 100) / 100;
-        if (net < -0.01) {
-          debtors.push({ id: person.id, name: person.name, amount: Math.abs(net) });
-        } else if (net > 0.01) {
-          creditors.push({ id: person.id, name: person.name, amount: net });
-        }
+    // Ortak çıkarılınca kalanlara bölüşür. 'amount' yönteminde tutarlar mevcut oranlarıyla büyür.
+    function withoutConsumer(exp, personId) {
+      const consumerIds = exp.consumerIds.filter(id => id !== personId);
+      if (consumerIds.length === exp.consumerIds.length) return exp;
+      let shares = {};
+      if (exp.splitMode === 'share') {
+        consumerIds.forEach(id => { shares[id] = exp.shares[id]; });
+      } else if (exp.splitMode === 'amount') {
+        const split = splitByWeight(toKurus(exp.amount), consumerIds, consumerIds.map(id => toKurus(exp.shares[id])));
+        shares = Object.fromEntries([...split].map(([id, kurus]) => [id, fromKurus(kurus)]));
       }
+      return { ...exp, consumerIds, shares };
+    }
+
+    // Dönen tüm tutarlar kuruş cinsindendir.
+    function calculateSettlement(ignoredPaymentId = null) {
+      const totals = {};
+      state.people.forEach(p => {
+        totals[p.id] = { paid: 0, consumed: 0, sent: 0, received: 0, net: 0 };
+      });
+
+      state.expenses.filter(isCountable).forEach(exp => {
+        exp.payers.forEach(p => { totals[p.id].paid += toKurus(p.amount); });
+        splitExpense(exp).forEach((share, id) => { totals[id].consumed += share; });
+      });
+
+      state.payments.forEach(pay => {
+        if (pay.id === ignoredPaymentId) return;
+        totals[pay.fromId].sent += toKurus(pay.amount);
+        totals[pay.toId].received += toKurus(pay.amount);
+      });
+
+      const debtors = [];
+      const creditors = [];
+      state.people.forEach(({ id }) => {
+        const p = totals[id];
+        p.net = p.paid - p.consumed + p.sent - p.received;
+        if (p.net < 0) debtors.push({ id, amount: -p.net });
+        else if (p.net > 0) creditors.push({ id, amount: p.net });
+      });
 
       debtors.sort((a, b) => b.amount - a.amount);
       creditors.sort((a, b) => b.amount - a.amount);
 
       const transfers = [];
-      let dIdx = 0;
-      let cIdx = 0;
-
-      while (dIdx < debtors.length && cIdx < creditors.length) {
-        const debtor = debtors[dIdx];
-        const creditor = creditors[cIdx];
-
-        const settlementAmount = Math.min(debtor.amount, creditor.amount);
-
-        if (settlementAmount > 0.01) {
-          transfers.push({
-            fromId: debtor.id,
-            from: debtor.name,
-            toId: creditor.id,
-            to: creditor.name,
-            amount: settlementAmount
-          });
-        }
-
-        debtor.amount -= settlementAmount;
-        creditor.amount -= settlementAmount;
-
-        if (debtor.amount < 0.01) dIdx++;
-        if (creditor.amount < 0.01) cIdx++;
+      let d = 0;
+      let c = 0;
+      while (d < debtors.length && c < creditors.length) {
+        const amount = Math.min(debtors[d].amount, creditors[c].amount);
+        transfers.push({ fromId: debtors[d].id, toId: creditors[c].id, amount });
+        debtors[d].amount -= amount;
+        creditors[c].amount -= amount;
+        if (debtors[d].amount === 0) d++;
+        if (creditors[c].amount === 0) c++;
       }
 
-      return {
-        balances,
-        totalPaid,
-        totalConsumed,
-        transfers
-      };
+      return { totals, transfers };
+    }
+
+    // --- EKRANA ÇİZME ---
+    function emptyHtml(title, subtitle = '') {
+      return `<li class="empty${subtitle ? '' : ' small'}">${subtitle ? `<strong>${escapeHtml(title)}</strong>${escapeHtml(subtitle)}` : escapeHtml(title)}</li>`;
+    }
+
+    function actionButton(attr, id, label, iconName, extraClass = '') {
+      return `<button type="button" class="icon-btn ${extraClass}" ${attr}="${escapeHtml(id)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${icon(iconName)}</button>`;
+    }
+
+    function fillPersonSelect(select, selectedId) {
+      select.innerHTML = `<option value="" disabled>${escapeHtml(I18N.expenses.selectPersonPrompt)}</option>` +
+        state.people.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+      select.value = state.people.some(p => p.id === selectedId) ? selectedId : '';
+    }
+
+    function renderPeople() {
+      $('peopleListContainer').innerHTML = state.people.length === 0
+        ? `<p class="help">${escapeHtml(I18N.people.emptyState)}</p>`
+        : state.people.map(p => `
+            <div class="chip">
+              <span>${escapeHtml(p.name)}</span>
+              ${actionButton('data-remove-person', p.id, `${I18N.actions.removePersonTitle}: ${p.name}`, 'close', 'danger')}
+            </div>`).join('');
+
+      addFields.render();
+    }
+
+    function payersText(exp) {
+      if (exp.payers.length === 0) return I18N.expenses.unknownPerson;
+      if (exp.payers.length === 1) return personName(exp.payers[0].id);
+      return exp.payers.map(p => `${personName(p.id)}\u00a0${formatMoney(p.amount)}`).join(', ');
+    }
+
+    function partnersHtml(exp) {
+      const split = [...splitExpense(exp)];
+      const count = escapeHtml(t(I18N.expenses.partnersCount, { count: split.length }));
+      if (exp.splitMode !== 'equal') {
+        const parts = split.map(([id, kurus]) => `${personName(id)}\u00a0${formatMoney(fromKurus(kurus))}`);
+        return `${count} <b>${escapeHtml(parts.join(', '))}</b>`;
+      }
+      const amounts = split.map(([, kurus]) => kurus);
+      const low = formatMoney(fromKurus(Math.min(...amounts)));
+      const high = formatMoney(fromKurus(Math.max(...amounts)));
+      const perHead = t(I18N.expenses.costPerHead, { amount: low === high ? low : `${low}–${high}` });
+      return `${count} <b>${escapeHtml(split.map(([id]) => personName(id)).join(', '))}</b> &bull; ${escapeHtml(perHead)}`;
+    }
+
+    function renderExpenses() {
+      $('expensesList').innerHTML = state.expenses.length === 0
+        ? emptyHtml(I18N.expenses.emptyTitle, I18N.expenses.emptySubtitle)
+        : newestFirst(state.expenses).map(exp => {
+          const details = isCountable(exp)
+            ? `<p class="row-meta">${partnersHtml(exp)}</p>`
+            : `<p class="note warn">${escapeHtml(I18N.expenses.incomplete)}</p>`;
+          return `
+            <li class="row">
+              <div class="row-main">
+                <p class="row-title">${escapeHtml(exp.title)}</p>
+                <p class="row-meta">${dateMetaHtml(exp)} &bull; <b>${escapeHtml(t(I18N.expenses.payerBadge, { name: payersText(exp) }))}</b></p>
+                ${details}
+              </div>
+              <div class="row-side">
+                <span class="amount">${formatMoney(exp.amount)}</span>
+                <span class="row-actions">
+                  ${actionButton('data-edit-expense', exp.id, I18N.actions.editExpenseTitle, 'edit')}
+                  ${actionButton('data-remove-expense', exp.id, I18N.actions.removeExpenseTitle, 'trash', 'danger')}
+                </span>
+              </div>
+            </li>`;
+        }).join('');
+    }
+
+    function renderBalances(totals) {
+      $('balancesTableBody').innerHTML = state.people.length === 0
+        ? `<tr><td colspan="5" class="person" style="grid-column: 1 / -1"><p class="help" style="text-align: left">${escapeHtml(I18N.settlement.emptyTable)}</p></td></tr>`
+        : state.people.map(p => {
+          const { paid, consumed, sent, received, net } = totals[p.id];
+          const payments = [
+            sent > 0 ? t(I18N.settlement.paymentSent, { amount: formatMoney(fromKurus(sent)) }) : '',
+            received > 0 ? t(I18N.settlement.paymentReceived, { amount: formatMoney(fromKurus(received)) }) : ''
+          ].filter(Boolean).map(escapeHtml).join('<br>') || '—';
+          const amount = formatMoney(fromKurus(Math.abs(net)));
+          const [cls, text] = net > 0 ? ['good', t(I18N.settlement.statusCreditor, { amount })]
+            : net < 0 ? ['bad', t(I18N.settlement.statusDebtor, { amount })]
+              : ['', I18N.settlement.statusBalanced];
+          return `
+            <tr>
+              <th scope="row" class="person">${escapeHtml(p.name)}</th>
+              <td data-label="${escapeHtml(I18N.settlement.thPaid)}">${formatMoney(fromKurus(paid))}</td>
+              <td data-label="${escapeHtml(I18N.settlement.thShare)}">${formatMoney(fromKurus(consumed))}</td>
+              <td data-label="${escapeHtml(I18N.settlement.thPayments)}">${payments}</td>
+              <td class="net"><span class="status ${cls}">${escapeHtml(text)}</span></td>
+            </tr>`;
+        }).join('');
+    }
+
+    function routeHtml(fromId, toId, verb) {
+      return `<p class="route">
+        <span class="from">${escapeHtml(personName(fromId))}</span>${icon('arrow')}<span class="to">${escapeHtml(personName(toId))}</span>
+        <span class="row-meta">${escapeHtml(verb)}</span>
+      </p>`;
+    }
+
+    function renderTransfers(transfers) {
+      const container = $('settlementsContainer');
+      if (transfers.length === 0) {
+        container.innerHTML = state.expenses.some(isCountable) || state.payments.length > 0
+          ? `<li class="note good">${escapeHtml(I18N.settlement.transfersSettled)}</li>`
+          : emptyHtml(I18N.settlement.transfersEmpty);
+        return;
+      }
+      container.innerHTML = transfers.map(({ fromId, toId, amount }) => {
+        const data = `data-from="${escapeHtml(fromId)}" data-to="${escapeHtml(toId)}" data-amount="${fromKurus(amount)}"`;
+        const payTitle = escapeHtml(t(I18N.actions.payTitle, { from: personName(fromId), to: personName(toId) }));
+        return `
+          <li class="row">
+            ${routeHtml(fromId, toId, I18N.settlement.willPayText)}
+            <div class="row-side">
+              <span class="amount">${formatMoney(fromKurus(amount))}</span>
+              <span class="row-actions">
+                <button type="button" class="btn btn-sm" data-download-invoice ${data} title="${escapeHtml(I18N.actions.downloadInvoiceTitle)}">${icon('file')}${escapeHtml(I18N.actions.downloadInvoice)}</button>
+                <button type="button" class="btn btn-sm btn-primary" data-pay ${data} title="${payTitle}">${escapeHtml(I18N.actions.pay)}</button>
+              </span>
+            </div>
+          </li>`;
+      }).join('');
+    }
+
+    function renderPayments() {
+      $('paymentsList').innerHTML = state.payments.length === 0
+        ? emptyHtml(I18N.payments.empty)
+        : newestFirst(state.payments).map(pay => `
+            <li class="row">
+              <div class="row-main">
+                ${routeHtml(pay.fromId, pay.toId, I18N.payments.paidText)}
+                <p class="row-meta">${dateMetaHtml(pay)}</p>
+              </div>
+              <div class="row-side">
+                <span class="amount">${formatMoney(pay.amount)}</span>
+                <span class="row-actions">
+                  ${actionButton('data-edit-payment', pay.id, I18N.actions.editPaymentTitle, 'edit')}
+                  ${actionButton('data-remove-payment', pay.id, I18N.actions.removePaymentTitle, 'trash', 'danger')}
+                </span>
+              </div>
+            </li>`).join('');
     }
 
     function render() {
-      const totalExpenseAmount = state.expenses.reduce((acc, cur) => acc + (Number(cur.amount) || 0), 0);
-      document.getElementById('statTotalExpense').textContent = formatMoney(totalExpenseAmount);
-      document.getElementById('statTotalPeople').textContent = state.people.length;
-      document.getElementById('statTotalItems').textContent = state.expenses.length;
-      document.getElementById('badgePeopleCount').textContent = t(I18N.people.countBadge, { count: state.people.length });
-      document.getElementById('badgeExpenseCount').textContent = t(I18N.expenses.countBadge, { count: state.expenses.length });
+      const totalExpense = state.expenses.reduce((sum, exp) => sum + toKurus(exp.amount), 0);
+      $('statTotalExpense').textContent = formatMoney(fromKurus(totalExpense));
+      $('statTotalPeople').textContent = state.people.length;
+      $('statTotalItems').textContent = state.expenses.length;
+      $('badgePeopleCount').textContent = t(I18N.people.countBadge, { count: state.people.length });
+      $('badgeExpenseCount').textContent = t(I18N.expenses.countBadge, { count: state.expenses.length });
+      $('badgePaymentCount').textContent = t(I18N.payments.countBadge, { count: state.payments.length });
 
-      const peopleListContainer = document.getElementById('peopleListContainer');
-      peopleListContainer.innerHTML = '';
-      if (state.people.length === 0) {
-        peopleListContainer.innerHTML = `
-          <div class="text-xs text-orange-400/80 italic py-2">
-            ${escapeHtml(I18N.people.emptyState)}
-          </div>
-        `;
-      } else {
-        state.people.forEach(p => {
-          const chip = document.createElement('div');
-          chip.className = 'inline-flex items-center gap-1.5 bg-[#162035] hover:bg-[#1f2d4a] border border-slate-700/80 text-slate-200 text-xs font-medium px-2.5 py-1 rounded-lg transition-colors';
-          chip.innerHTML = `
-            <span>${escapeHtml(p.name)}</span>
-            <button type="button" class="text-slate-400 hover:text-rose-400 transition-colors" data-remove-person="${p.id}" title="${escapeHtml(I18N.actions.removePersonTitle)}">
-              <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-          `;
-          peopleListContainer.appendChild(chip);
-        });
-      }
-
-      const payerSelect = document.getElementById('itemPayer');
-      const prevPayer = payerSelect.value;
-      payerSelect.innerHTML = `<option value="" disabled selected>${escapeHtml(I18N.expenses.selectPersonPrompt)}</option>`;
-      state.people.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = p.name;
-        payerSelect.appendChild(opt);
-      });
-      if (state.people.some(p => p.id === prevPayer)) {
-        payerSelect.value = prevPayer;
-      } else if (state.people.length > 0) {
-        payerSelect.value = state.people[0].id;
-      }
-
-      const consumerCheckboxes = document.getElementById('consumerCheckboxes');
-      const previouslyChecked = new Set(
-        Array.from(consumerCheckboxes.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value)
-      );
-
-      consumerCheckboxes.innerHTML = '';
-      if (state.people.length === 0) {
-        consumerCheckboxes.innerHTML = `<span class="text-xs text-slate-400 p-2">${escapeHtml(I18N.expenses.noPeoplePrompt)}</span>`;
-      } else {
-        state.people.forEach(p => {
-          const isChecked = previouslyChecked.size === 0 ? true : previouslyChecked.has(p.id);
-          const label = document.createElement('label');
-          label.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#162035] border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer hover:bg-[#1e2c47] select-none transition-all';
-          label.innerHTML = `
-            <input type="checkbox" name="consumers" value="${p.id}" ${isChecked ? 'checked' : ''} class="rounded text-orange-600 focus:ring-orange-500 bg-[#0f172a] border-slate-600 w-3.5 h-3.5">
-            <span>${escapeHtml(p.name)}</span>
-          `;
-          consumerCheckboxes.appendChild(label);
-        });
-      }
-
-      const expensesList = document.getElementById('expensesList');
-      expensesList.innerHTML = '';
-      if (state.expenses.length === 0) {
-        expensesList.innerHTML = `
-          <div class="text-center py-8 text-slate-500 border-2 border-dashed border-slate-800 rounded-xl">
-            <svg class="w-10 h-10 mx-auto text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-            <p class="text-sm">${escapeHtml(I18N.expenses.emptyTitle)}</p>
-            <p class="text-xs text-slate-500 mt-1">${escapeHtml(I18N.expenses.emptySubtitle)}</p>
-          </div>
-        `;
-      } else {
-        state.expenses.forEach(exp => {
-          const payer = state.people.find(p => p.id === exp.payerId);
-          const payerName = payer ? payer.name : I18N.expenses.unknownPerson;
-
-          const consumerNames = exp.consumerIds
-            .map(id => {
-              const p = state.people.find(item => item.id === id);
-              return p ? p.name : null;
-            })
-            .filter(Boolean);
-
-          const costPerHead = exp.consumerIds.length > 0 ? (exp.amount / exp.consumerIds.length) : 0;
-
-          const itemEl = document.createElement('div');
-          itemEl.className = 'group relative p-3.5 bg-[#131d31] hover:bg-[#18253e] rounded-xl border border-slate-800 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3';
-          itemEl.innerHTML = `
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-white text-sm">${escapeHtml(exp.title)}</span>
-                <span class="text-xs px-2 py-0.5 rounded-md bg-orange-950/70 border border-orange-800/40 text-orange-300 font-medium">
-                  ${escapeHtml(t(I18N.expenses.payerBadge, { name: payerName }))}
-                </span>
-              </div>
-              <div class="text-xs text-slate-400 flex flex-wrap items-center gap-1.5">
-                <span>${escapeHtml(t(I18N.expenses.partnersCount, { count: exp.consumerIds.length }))}</span>
-                <span class="text-slate-200 font-medium">${escapeHtml(consumerNames.join(', '))}</span>
-                <span class="text-slate-500">&bull; ${escapeHtml(t(I18N.expenses.costPerHead, { amount: formatMoney(costPerHead) }))}</span>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-800">
-              <span class="font-bold text-white text-base mr-1">${formatMoney(exp.amount)}</span>
-              
-              <button 
-                type="button" 
-                data-edit-expense="${exp.id}" 
-                class="text-slate-400 hover:text-orange-400 p-1.5 rounded-lg hover:bg-[#162035] border border-transparent hover:border-slate-700 transition-all" 
-                title="${escapeHtml(I18N.actions.editExpenseTitle)}">
-                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                </svg>
-              </button>
-
-              <button 
-                type="button" 
-                data-remove-expense="${exp.id}" 
-                class="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-[#162035] border border-transparent hover:border-slate-700 transition-all" 
-                title="${escapeHtml(I18N.actions.removeExpenseTitle)}">
-                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                </svg>
-              </button>
-            </div>
-          `;
-          expensesList.appendChild(itemEl);
-        });
-      }
-
-      const settlement = calculateSettlement();
-      const balancesTableBody = document.getElementById('balancesTableBody');
-      balancesTableBody.innerHTML = '';
-
-      if (state.people.length === 0) {
-        balancesTableBody.innerHTML = `
-          <tr>
-            <td colspan="4" class="text-center py-4 text-xs text-slate-500">${escapeHtml(I18N.settlement.emptyTable)}</td>
-          </tr>
-        `;
-      } else {
-        state.people.forEach(p => {
-          const paid = settlement.totalPaid[p.id] || 0;
-          const consumed = settlement.totalConsumed[p.id] || 0;
-          const net = paid - consumed;
-
-          let badgeClass = 'text-slate-400 bg-[#162035] border border-slate-700';
-          let statusText = I18N.settlement.statusBalanced;
-
-          if (net > 0.01) {
-            badgeClass = 'text-emerald-300 bg-emerald-950/40 border border-emerald-800/60';
-            statusText = t(I18N.settlement.statusCreditor, { amount: formatMoney(net) });
-          } else if (net < -0.01) {
-            badgeClass = 'text-rose-300 bg-rose-950/40 border border-rose-800/60';
-            statusText = t(I18N.settlement.statusDebtor, { amount: formatMoney(net) });
-          }
-
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-[#162035]/60 transition-colors';
-          tr.innerHTML = `
-            <td class="py-2.5 px-3 font-medium text-white">${escapeHtml(p.name)}</td>
-            <td class="py-2.5 px-3 text-right text-slate-300">${formatMoney(paid)}</td>
-            <td class="py-2.5 px-3 text-right text-slate-300">${formatMoney(consumed)}</td>
-            <td class="py-2.5 px-3 text-right">
-              <span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-md ${badgeClass}">
-                ${escapeHtml(statusText)}
-              </span>
-            </td>
-          `;
-          balancesTableBody.appendChild(tr);
-        });
-      }
-
-      const settlementsContainer = document.getElementById('settlementsContainer');
-      settlementsContainer.innerHTML = '';
-
-      if (settlement.transfers.length === 0) {
-        settlementsContainer.innerHTML = `
-          <div class="p-3 bg-emerald-950/30 border border-emerald-900/50 text-emerald-300 rounded-xl text-xs flex items-center gap-2">
-            <svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span>${escapeHtml(I18N.settlement.transfersEmpty)}</span>
-          </div>
-        `;
-      } else {
-        settlement.transfers.forEach(tItem => {
-          const card = document.createElement('div');
-          card.className = 'p-3 bg-gradient-to-r from-[#131d31] to-[#1a2742] border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm';
-          card.innerHTML = `
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-semibold text-rose-400">${escapeHtml(tItem.from)}</span>
-              <span class="text-slate-400">${escapeHtml(I18N.settlement.willPayText)}</span>
-              <span class="font-semibold text-emerald-400">${escapeHtml(tItem.to)}</span>
-            </div>
-            <div class="flex items-center justify-between sm:justify-end gap-2">
-              <div class="font-bold text-white bg-[#0f172a] px-2.5 py-1 rounded-lg border border-slate-700 shadow-sm">
-                ${formatMoney(tItem.amount)}
-              </div>
-              <button 
-                type="button" 
-                data-download-invoice="${escapeHtml(tItem.fromId)}" 
-                data-recipient-name="${escapeHtml(tItem.to)}" 
-                data-transfer-amount="${tItem.amount}"
-                class="flex items-center gap-1.5 px-2.5 py-1 bg-[#162035] hover:bg-orange-950/40 border border-slate-700 hover:border-orange-700/60 text-orange-400 hover:text-orange-300 rounded-lg text-xs font-medium transition-all shadow-sm"
-                title="${escapeHtml(I18N.actions.downloadInvoiceTitle)}">
-                <svg class="w-4 h-4 text-orange-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <span>${escapeHtml(I18N.actions.downloadInvoice)}</span>
-              </button>
-            </div>
-          `;
-          settlementsContainer.appendChild(card);
-        });
-      }
-
+      const { totals, transfers } = calculateSettlement();
+      renderPeople();
+      renderExpenses();
+      renderBalances(totals);
+      renderTransfers(transfers);
+      renderPayments();
+      renderBackup();
       updateUndoRedoButtons();
     }
 
+    // --- PDF ---
     function cleanTrChars(text) {
       if (!text) return '';
       const map = {
@@ -1035,7 +1037,7 @@
       return String(text).replace(/[çÇğĞıİöÖşŞüÜ₺]/g, match => map[match] || match);
     }
 
-    function generateInvoicePdf(personId, recipientName, transferAmount) {
+    function generateInvoicePdf(personId, recipientId, transferAmount) {
       if (!window.jspdf || !window.jspdf.jsPDF) {
         showToast(I18N.messages.pdfNotReady, '⚠️');
         return;
@@ -1050,14 +1052,18 @@
       try {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
+        const L = I18N.invoicePdf;
+        const clean = (row) => row.map(cell => cleanTrChars(String(cell)));
+        const money = (kurus) => `${fromKurus(kurus).toFixed(2)} TL`;
+        const recipientName = personName(recipientId, L.unknown);
 
-        const settlement = calculateSettlement();
-        const totalPaid = settlement.totalPaid[personId] || 0;
-        const totalConsumed = settlement.totalConsumed[personId] || 0;
-        const netBalance = totalPaid - totalConsumed;
-
-        const consumedExpenses = state.expenses.filter(exp => exp.consumerIds.includes(personId));
-        const paidExpenses = state.expenses.filter(exp => exp.payerId === personId);
+        const totals = calculateSettlement().totals[personId];
+        const oldestFirst = (records) => newestFirst(records).reverse();
+        const countable = oldestFirst(state.expenses.filter(isCountable));
+        const consumedExpenses = countable.filter(exp => exp.consumerIds.includes(personId));
+        const paidBy = (exp) => exp.payers.find(p => p.id === personId);
+        const paidExpenses = countable.filter(paidBy);
+        const payments = oldestFirst(state.payments.filter(pay => pay.fromId === personId || pay.toId === personId));
 
         const currentDate = new Date().toLocaleDateString('tr-TR', {
           year: 'numeric',
@@ -1071,44 +1077,31 @@
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(15);
         doc.setFont('helvetica', 'bold');
-        doc.text(cleanTrChars(I18N.invoicePdf.header), 14, 16);
+        doc.text(cleanTrChars(L.header), 14, 16);
 
         doc.setTextColor(30, 41, 59);
         doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.text(cleanTrChars(I18N.invoicePdf.accountDetails), 14, 34);
+        doc.text(cleanTrChars(L.accountDetails), 14, 34);
 
         doc.setFont('helvetica', 'normal');
-        doc.text(cleanTrChars(t(I18N.invoicePdf.debtorLabel, { name: person.name })), 14, 40);
-        doc.text(cleanTrChars(t(I18N.invoicePdf.recipientLabel, { name: recipientName })), 14, 46);
-        doc.text(cleanTrChars(t(I18N.invoicePdf.dateLabel, { date: currentDate })), 14, 52);
-
-        const tableRows = consumedExpenses.map((exp, idx) => {
-          const splitCost = exp.consumerIds.length > 0 ? (exp.amount / exp.consumerIds.length) : 0;
-          const payer = state.people.find(p => p.id === exp.payerId);
-          const payerName = payer ? payer.name : I18N.invoicePdf.unknown;
-
-          return [
-            idx + 1,
-            cleanTrChars(exp.title),
-            cleanTrChars(payerName),
-            cleanTrChars(`${exp.amount.toFixed(2)} TL`),
-            exp.consumerIds.length,
-            cleanTrChars(`${splitCost.toFixed(2)} TL`)
-          ];
-        });
+        doc.text(cleanTrChars(t(L.debtorLabel, { name: person.name })), 14, 40);
+        doc.text(cleanTrChars(t(L.recipientLabel, { name: recipientName })), 14, 46);
+        doc.text(cleanTrChars(t(L.dateLabel, { date: currentDate })), 14, 52);
 
         doc.autoTable({
           startY: 58,
-          head: [[
-            cleanTrChars(I18N.invoicePdf.thIndex),
-            cleanTrChars(I18N.invoicePdf.thItem),
-            cleanTrChars(I18N.invoicePdf.thPayer),
-            cleanTrChars(I18N.invoicePdf.thTotal),
-            cleanTrChars(I18N.invoicePdf.thPeopleCount),
-            cleanTrChars(I18N.invoicePdf.thYourShare)
-          ]],
-          body: tableRows.length > 0 ? tableRows : [['-', cleanTrChars(I18N.invoicePdf.noConsumedItems), '-', '-', '-', '-']],
+          head: [clean([L.thIndex, L.thDate, L.thItem, L.thPayer, L.thTotal, L.thPeopleCount, L.thYourShare])],
+          body: consumedExpenses.length > 0
+            ? consumedExpenses.map((exp, idx) => clean([
+              idx + 1,
+              formatDate(exp.date),
+              exp.title,
+              exp.payers.map(p => personName(p.id, L.unknown)).join(', '),
+              money(toKurus(exp.amount)),
+              exp.consumerIds.length,
+              money(splitExpense(exp).get(personId))
+            ]))
+            : [clean(['-', '-', L.noConsumedItems, '-', '-', '-', '-'])],
           theme: 'striped',
           headStyles: {
             fillColor: [217, 119, 6],
@@ -1122,40 +1115,32 @@
           },
           columnStyles: {
             0: { cellWidth: 10, halign: 'center' },
-            3: { halign: 'right' },
-            4: { halign: 'center' },
-            5: { halign: 'right', fontStyle: 'bold' }
+            1: { cellWidth: 24 },
+            4: { halign: 'right' },
+            5: { halign: 'center' },
+            6: { halign: 'right', fontStyle: 'bold' }
           }
         });
 
         let nextY = doc.lastAutoTable.finalY + 8;
 
-        if (paidExpenses.length > 0) {
-          if (nextY > 230) {
+        const ensureSpace = (limit) => {
+          if (nextY > limit) {
             doc.addPage();
             nextY = 20;
           }
+        };
 
+        const addSection = (title, head, body, columnStyles) => {
+          ensureSpace(230);
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(9.5);
-          doc.text(cleanTrChars(I18N.invoicePdf.paidItemsTitle), 14, nextY);
-
-          const paidRows = paidExpenses.map((exp, idx) => [
-            idx + 1,
-            cleanTrChars(exp.title),
-            exp.consumerIds.length,
-            cleanTrChars(`${exp.amount.toFixed(2)} TL`)
-          ]);
-
+          doc.setTextColor(30, 41, 59);
+          doc.text(cleanTrChars(title), 14, nextY);
           doc.autoTable({
             startY: nextY + 3,
-            head: [[
-              cleanTrChars(I18N.invoicePdf.thIndex),
-              cleanTrChars(I18N.invoicePdf.thPaidItem),
-              cleanTrChars(I18N.invoicePdf.thPeopleCount),
-              cleanTrChars(I18N.invoicePdf.thPaidAmount)
-            ]],
-            body: paidRows,
+            head: [clean(head)],
+            body: body.map(clean),
             theme: 'grid',
             headStyles: {
               fillColor: [71, 85, 105],
@@ -1168,54 +1153,72 @@
             },
             columnStyles: {
               0: { cellWidth: 10, halign: 'center' },
-              2: { halign: 'center' },
-              3: { halign: 'right', fontStyle: 'bold' }
+              1: { cellWidth: 24 },
+              4: { cellWidth: 34, halign: 'right', fontStyle: 'bold' },
+              ...columnStyles
             }
           });
-
           nextY = doc.lastAutoTable.finalY + 8;
+        };
+
+        if (paidExpenses.length > 0) {
+          addSection(
+            L.paidItemsTitle,
+            [L.thIndex, L.thDate, L.thPaidItem, L.thPeopleCount, L.thPaidAmount],
+            paidExpenses.map((exp, idx) => [idx + 1, formatDate(exp.date), exp.title, exp.consumerIds.length, money(toKurus(paidBy(exp).amount))]),
+            { 3: { cellWidth: 26, halign: 'center' } }
+          );
         }
 
-        if (nextY > 230) {
-          doc.addPage();
-          nextY = 20;
+        if (payments.length > 0) {
+          addSection(
+            L.paymentsTitle,
+            [L.thIndex, L.thDate, L.thFrom, L.thTo, L.thPaidAmount],
+            payments.map((pay, idx) => [
+              idx + 1, formatDate(pay.date), personName(pay.fromId, L.unknown), personName(pay.toId, L.unknown), money(toKurus(pay.amount))
+            ]),
+            {}
+          );
         }
+
+        ensureSpace(218);
 
         doc.setFillColor(248, 250, 252);
         doc.setDrawColor(203, 213, 225);
-        doc.roundedRect(14, nextY, 182, 44, 3, 3, 'FD');
+        doc.roundedRect(14, nextY, 182, 58, 3, 3, 'FD');
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10);
         doc.setTextColor(30, 41, 59);
-        doc.text(cleanTrChars(I18N.invoicePdf.summaryTitle), 18, nextY + 7);
+        doc.text(cleanTrChars(L.summaryTitle), 18, nextY + 7);
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9);
 
-        doc.text(cleanTrChars(I18N.invoicePdf.grossDebt), 18, nextY + 15);
-        doc.text(cleanTrChars(`${totalConsumed.toFixed(2)} TL`), 110, nextY + 15, { align: 'right' });
-
-        doc.text(cleanTrChars(I18N.invoicePdf.paidAmount), 18, nextY + 22);
-        doc.text(cleanTrChars(`${totalPaid.toFixed(2)} TL`), 110, nextY + 22, { align: 'right' });
-
-        const netText = netBalance >= 0 ? `+${netBalance.toFixed(2)} TL` : `${-netBalance.toFixed(2)} TL`;
-        doc.text(cleanTrChars(I18N.invoicePdf.netDebt), 18, nextY + 29);
-        doc.text(cleanTrChars(netText), 110, nextY + 29, { align: 'right' });
+        [
+          [L.grossDebt, money(totals.consumed)],
+          [L.paidAmount, money(totals.paid)],
+          [L.paymentsSent, money(totals.sent)],
+          [L.paymentsReceived, money(totals.received)],
+          [L.netDebt, money(Math.max(0, -totals.net))]
+        ].forEach(([label, value], i) => {
+          doc.text(cleanTrChars(label), 18, nextY + 15 + i * 7);
+          doc.text(cleanTrChars(value), 110, nextY + 15 + i * 7, { align: 'right' });
+        });
 
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(225, 29, 72);
-        doc.text(cleanTrChars(t(I18N.invoicePdf.actionToPay, { name: recipientName })), 18, nextY + 38);
+        doc.text(cleanTrChars(t(L.actionToPay, { name: recipientName })), 18, nextY + 52);
         doc.setFontSize(11);
-        doc.text(cleanTrChars(`${Number(transferAmount).toFixed(2)} TL`), 110, nextY + 38, { align: 'right' });
+        doc.text(money(toKurus(transferAmount)), 190, nextY + 52, { align: 'right' });
 
         doc.setFont('helvetica', 'italic');
         doc.setFontSize(8);
         doc.setTextColor(148, 163, 184);
-        doc.text(cleanTrChars(I18N.invoicePdf.footerNote), 14, 287);
+        doc.text(cleanTrChars(L.footerNote), 14, 287);
 
         const sanitizedFilename = cleanTrChars(person.name).toLowerCase().replace(/\s+/g, '_');
-        doc.save(t(I18N.invoicePdf.filePrefix, { name: sanitizedFilename }));
+        doc.save(t(L.filePrefix, { name: sanitizedFilename }));
         showToast(t(I18N.messages.pdfDownloaded, { name: person.name }), '📄');
       } catch (err) {
         console.error("PDF oluşturma hatası:", err);
@@ -1223,19 +1226,40 @@
       }
     }
 
-    function escapeHtml(string) {
-      if (!string) return '';
-      return String(string)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    // --- PENCERELER ---
+    document.querySelectorAll('dialog').forEach(dialog => {
+      dialog.querySelectorAll('[data-close-dialog]').forEach(btn => btn.addEventListener('click', () => dialog.close()));
+      // Basma da bırakma da dışarıda olmalı: içeride metin seçerken dışarı taşan fare pencereyi kapatmaz.
+      let pressedOutside = false;
+      dialog.addEventListener('mousedown', (e) => { pressedOutside = e.target === dialog; });
+      dialog.addEventListener('click', (e) => { if (e.target === dialog && pressedOutside) dialog.close(); });
+    });
+
+    let pendingConfirm = null;
+
+    function answerConfirm(value) {
+      if (pendingConfirm) pendingConfirm(value);
+      pendingConfirm = null;
     }
 
-    document.getElementById('personForm').addEventListener('submit', (e) => {
+    // Yanıt düğmeden alınır, close olayından değil: tarayıcı o olayı gecikmeli gönderir ve
+    // pencere bu arada yeni bir soruyla açıldıysa yanlış soru yanıtlanırdı. close yalnızca Esc içindir.
+    $('confirmDialog').addEventListener('submit', (e) => answerConfirm(e.submitter === $('confirmOk')));
+    $('confirmDialog').addEventListener('close', (e) => { if (!e.target.open) answerConfirm(false); });
+
+    function askConfirm({ title, text, okLabel }) {
+      answerConfirm(false);
+      $('confirmTitle').textContent = title;
+      $('confirmText').textContent = text;
+      $('confirmOk').textContent = okLabel;
+      $('confirmDialog').showModal();
+      return new Promise(resolve => { pendingConfirm = resolve; });
+    }
+
+    // --- KİŞİLER ---
+    $('personForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const input = document.getElementById('personNameInput');
+      const input = $('personNameInput');
       const name = input.value.trim();
 
       if (!name) return;
@@ -1246,272 +1270,484 @@
       }
 
       pushStateToHistory();
-
-      state.people.push({
-        id: generateId(),
-        name: name
-      });
-
+      state.people.push({ id: generateId(), name });
       input.value = '';
       input.focus();
-      saveState();
-      render();
-      showToast(t(I18N.messages.personAdded, { name: name }), '👤');
+      commit(t(I18N.messages.personAdded, { name }), '👤');
     });
 
-    document.getElementById('expenseForm').addEventListener('submit', (e) => {
-      e.preventDefault();
+    async function removePerson(personId) {
+      const name = personName(personId, I18N.people.defaultName);
+      const isDeleted = (exp) => exp.payers.some(p => p.id === personId) || (exp.consumerIds.length === 1 && exp.consumerIds[0] === personId);
+      const isPaymentOf = (pay) => pay.fromId === personId || pay.toId === personId;
 
+      const deletedExpenses = state.expenses.filter(isDeleted).length;
+      const deletedPayments = state.payments.filter(isPaymentOf).length;
+      const resplit = state.expenses.filter(exp => !isDeleted(exp) && exp.consumerIds.includes(personId)).length;
+
+      if (deletedExpenses + deletedPayments + resplit > 0) {
+        const records = [
+          deletedExpenses > 0 ? t(I18N.confirm.expenseCount, { count: deletedExpenses }) : '',
+          deletedPayments > 0 ? t(I18N.confirm.paymentCount, { count: deletedPayments }) : ''
+        ].filter(Boolean).join(I18N.confirm.and);
+        const text = [
+          records ? t(I18N.confirm.personDeletes, { records }) : '',
+          resplit > 0 ? t(I18N.confirm.personResplits, { count: resplit }) : ''
+        ].filter(Boolean).join(' ');
+        const ok = await askConfirm({ title: t(I18N.confirm.personTitle, { name }), text, okLabel: I18N.actions.delete });
+        if (!ok) return;
+      }
+
+      pushStateToHistory();
+      state.people = state.people.filter(p => p.id !== personId);
+      state.payments = state.payments.filter(pay => !isPaymentOf(pay));
+      state.expenses = state.expenses
+        .filter(exp => !isDeleted(exp))
+        .map(exp => withoutConsumer(exp, personId));
+      commit(t(I18N.messages.personDeleted, { name }), '🗑️');
+    }
+
+    // --- HARCAMALAR ---
+    // Ekleme formu ve düzenleme penceresinin ortak alanları. Şablondaki id'lere önek eklenir (add-title, edit-title).
+    function createExpenseFields(mount, prefix) {
+      const content = $('expenseFieldsTemplate').content.cloneNode(true);
+      content.querySelectorAll('[id]').forEach(el => { el.id = `${prefix}-${el.id}`; });
+      content.querySelectorAll('label[for]').forEach(el => { el.htmlFor = `${prefix}-${el.htmlFor}`; });
+      content.querySelectorAll('input[type="radio"]').forEach(el => { el.name = `${prefix}-mode`; });
+      mount.append(content);
+
+      const f = (name) => $(`${prefix}-${name}`);
+      // Yazılan her değer burada tutulur: yöntem değişince ya da kişi eklenince girilenler kaybolmaz.
+      const blankDraft = () => ({ payerId: '', multiPayer: false, paid: {}, mode: 'equal', checked: {}, amounts: {}, weights: {} });
+      let draft = blankDraft();
+
+      const isChecked = (id) => draft.checked[id] !== false;
+      const shareValues = () => draft.mode === 'amount' ? draft.amounts : draft.weights;
+      const enteredIds = (values) => state.people.map(p => p.id).filter(id => toKurus(values[id]) > 0);
+
+      function inputRows(values, label, unit) {
+        return state.people.map(p => `
+          <label class="split-row">
+            <span>${escapeHtml(p.name)}</span>
+            <span class="${unit ? 'unit' : 'money'}" ${unit ? `data-unit="${escapeHtml(unit)}"` : ''}>
+              <input class="control" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" data-person="${escapeHtml(p.id)}"
+                value="${escapeHtml(values[p.id])}" aria-label="${escapeHtml(t(label, { name: p.name }))}">
+            </span>
+          </label>`).join('');
+      }
+
+      function render() {
+        if (!state.people.some(p => p.id === draft.payerId)) draft.payerId = prefix === 'add' && state.people[0] ? state.people[0].id : '';
+        fillPersonSelect(f('payer'), draft.payerId);
+        f('payer').hidden = draft.multiPayer;
+        f('payer').required = !draft.multiPayer;
+        f('payerToggle').hidden = state.people.length < 2;
+        f('payerToggle').textContent = draft.multiPayer ? I18N.expenses.singlePayer : I18N.expenses.multiplePayers;
+        f('payers').hidden = !draft.multiPayer;
+        f('payers').innerHTML = draft.multiPayer ? inputRows(draft.paid, I18N.expenses.payerOf) : '';
+
+        f('modes').querySelectorAll('input').forEach(radio => { radio.checked = radio.value === draft.mode; });
+        f('consumerTools').hidden = draft.mode !== 'equal';
+        const consumers = f('consumers');
+        consumers.className = draft.mode === 'equal' ? 'chips scroll-chips' : 'split-list';
+        if (state.people.length === 0) {
+          consumers.innerHTML = `<span class="help">${escapeHtml(I18N.expenses.noPeoplePrompt)}</span>`;
+        } else if (draft.mode === 'equal') {
+          consumers.innerHTML = state.people.map(p => `
+            <label class="check">
+              <input type="checkbox" value="${escapeHtml(p.id)}" ${isChecked(p.id) ? 'checked' : ''}>
+              <span>${escapeHtml(p.name)}</span>
+            </label>`).join('');
+        } else {
+          consumers.innerHTML = inputRows(shareValues(), I18N.expenses.shareOf, draft.mode === 'share' ? I18N.expenses.shareUnit : '');
+        }
+        renderNotes();
+      }
+
+      function showNote(el, cls, text) {
+        el.className = `note ${cls}`;
+        el.textContent = text;
+        el.hidden = !text;
+      }
+
+      // Girilen tutarların harcamayla farkını canlı gösterir.
+      function balanceNote(el, values, texts) {
+        const total = toKurus(f('amount').value);
+        const entered = sumKurus(enteredIds(values).map(id => values[id]));
+        if (total <= 0 || entered === 0) return showNote(el, '', texts.help);
+        const amount = formatMoney(fromKurus(Math.abs(total - entered)));
+        if (entered < total) return showNote(el, 'warn', t(texts.left, { amount }));
+        if (entered > total) return showNote(el, 'bad', t(texts.over, { amount }));
+        return showNote(el, 'good', texts.match);
+      }
+
+      function renderNotes() {
+        const E = I18N.expenses;
+        if (draft.multiPayer) balanceNote(f('payersNote'), draft.paid, { help: '', left: E.payersLeft, over: E.payersOver, match: E.payersMatch });
+        else showNote(f('payersNote'), '', '');
+
+        if (draft.mode === 'amount') {
+          balanceNote(f('splitNote'), draft.amounts, { help: E.amountHelp, left: E.splitLeft, over: E.splitOver, match: E.splitMatch });
+        } else {
+          showNote(f('splitNote'), '', draft.mode === 'share' ? E.shareHelp : E.equalHelp);
+        }
+      }
+
+      f('amount').addEventListener('input', renderNotes);
+      f('payer').addEventListener('change', (e) => { draft.payerId = e.target.value; });
+      f('payerToggle').addEventListener('click', () => { draft.multiPayer = !draft.multiPayer; render(); });
+      f('payers').addEventListener('input', (e) => { draft.paid[e.target.dataset.person] = e.target.value; renderNotes(); });
+      f('modes').addEventListener('change', (e) => {
+        draft.mode = e.target.value;
+        // Oranlar, seçili ortaklar için 1'den başlar.
+        if (draft.mode === 'share' && Object.keys(draft.weights).length === 0) {
+          state.people.forEach(p => { draft.weights[p.id] = isChecked(p.id) ? '1' : ''; });
+        }
+        render();
+      });
+      f('consumers').addEventListener('input', (e) => {
+        if (draft.mode === 'equal') draft.checked[e.target.value] = e.target.checked;
+        else shareValues()[e.target.dataset.person] = e.target.value;
+        renderNotes();
+      });
+      const checkAll = (value) => { state.people.forEach(p => { draft.checked[p.id] = value; }); render(); };
+      f('selectAll').addEventListener('click', () => checkAll(true));
+      f('clearAll').addEventListener('click', () => checkAll(false));
+
+      return {
+        render,
+
+        load(exp) {
+          draft = blankDraft();
+          f('title').value = exp.title;
+          f('amount').value = exp.amount || '';
+          f('date').value = exp.date || '';
+          // Tarihi bilinmeyen eski kayıt, tarih uydurmaya zorlanmadan düzenlenebilir.
+          f('date').required = Boolean(exp.date);
+          draft.multiPayer = exp.payers.length > 1;
+          draft.payerId = exp.payers.length === 1 ? exp.payers[0].id : '';
+          if (draft.multiPayer) exp.payers.forEach(p => { draft.paid[p.id] = String(p.amount); });
+          draft.mode = exp.splitMode;
+          state.people.forEach(p => { draft.checked[p.id] = exp.consumerIds.includes(p.id); });
+          Object.entries(exp.shares).forEach(([id, value]) => { shareValues()[id] = String(value); });
+          render();
+        },
+
+        // Kayıttan sonra: ödeyen, ortaklar ve tarih kalır; başlık ve tutarlar temizlenir.
+        clear() {
+          draft = { ...blankDraft(), payerId: draft.payerId, checked: draft.checked };
+          f('title').value = '';
+          f('amount').value = '';
+          f('title').focus();
+        },
+
+        // Geçerliyse { values }, değilse { error } döner.
+        read() {
+          const M = I18N.messages;
+          const title = f('title').value.trim();
+          const total = toKurus(f('amount').value);
+          if (!title) return { error: M.requireTitle };
+          if (total <= 0) return { error: M.requireAmount };
+
+          const amount = fromKurus(total);
+          const pick = (values) => enteredIds(values).map(id => ({ id, amount: fromKurus(toKurus(values[id])) }));
+          const payers = draft.multiPayer ? pick(draft.paid) : [{ id: draft.payerId, amount }].filter(p => p.id);
+          if (payers.length === 0) return { error: M.requirePayer };
+          if (sumKurus(payers.map(p => p.amount)) !== total) return { error: M.payersMismatch };
+
+          const shares = draft.mode === 'equal' ? {} : Object.fromEntries(pick(shareValues()).map(p => [p.id, p.amount]));
+          const consumerIds = state.people.map(p => p.id).filter(id => draft.mode === 'equal' ? isChecked(id) : shares[id]);
+          if (consumerIds.length === 0) return { error: M.requireConsumer };
+          if (draft.mode === 'amount' && sumKurus(Object.values(shares)) !== total) return { error: M.splitMismatch };
+
+          return { values: { title, amount, payers, splitMode: draft.mode, consumerIds, shares, date: f('date').value || null } };
+        }
+      };
+    }
+
+    const addFields = createExpenseFields($('addFields'), 'add');
+    const editFields = createExpenseFields($('editFields'), 'edit');
+
+    // Sayfa gece yarısını açık geçerse, elle değiştirilmemiş tarih alanı yeni güne taşınır.
+    function refreshDateFields() {
+      const today = todayStr();
+      ['add-date', 'edit-date', 'paymentDate'].forEach(id => { $(id).max = today; });
+      if (!$('add-date').dataset.touched) $('add-date').value = today;
+    }
+
+    $('add-date').addEventListener('change', (e) => { e.target.dataset.touched = '1'; });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDateFields(); });
+
+    $('expenseForm').addEventListener('submit', (e) => {
+      e.preventDefault();
       if (state.people.length === 0) {
         showToast(I18N.messages.requirePerson, '⚠️');
         return;
       }
-
-      const titleInput = document.getElementById('itemTitle');
-      const amountInput = document.getElementById('itemAmount');
-      const payerSelect = document.getElementById('itemPayer');
-
-      const title = titleInput.value.trim();
-      const amount = parseFloat(amountInput.value);
-      const payerId = payerSelect.value;
-
-      const selectedBoxes = Array.from(document.querySelectorAll('#consumerCheckboxes input[type="checkbox"]:checked'));
-      const consumerIds = selectedBoxes.map(cb => cb.value);
-
-      if (!title) {
-        showToast(I18N.messages.requireTitle, '⚠️');
-        return;
-      }
-
-      if (isNaN(amount) || amount <= 0) {
-        showToast(I18N.messages.requireAmount, '⚠️');
-        return;
-      }
-
-      if (!payerId) {
-        showToast(I18N.messages.requirePayer, '⚠️');
-        return;
-      }
-
-      if (consumerIds.length === 0) {
-        showToast(I18N.messages.requireConsumer, '⚠️');
+      const { values, error } = addFields.read();
+      if (error) {
+        showToast(error, '⚠️');
         return;
       }
 
       pushStateToHistory();
-
-      state.expenses.push({
-        id: generateId(),
-        title: title,
-        amount: amount,
-        payerId: payerId,
-        consumerIds: consumerIds
-      });
-
-      titleInput.value = '';
-      amountInput.value = '';
-      titleInput.focus();
-
-      saveState();
-      render();
-      showToast(I18N.messages.expenseSaved, '🧾');
+      state.expenses.push({ id: generateId(), ...values, createdAt: new Date().toISOString() });
+      addFields.clear();
+      commit(I18N.messages.expenseSaved, '🧾');
     });
-
-    document.getElementById('btnSelectAllConsumers').addEventListener('click', () => {
-      document.querySelectorAll('#consumerCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = true);
-    });
-
-    document.getElementById('btnClearConsumers').addEventListener('click', () => {
-      document.querySelectorAll('#consumerCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
-    });
-
-    const editModal = document.getElementById('editModal');
-    const editModalCard = document.getElementById('editModalCard');
 
     function openEditModal(expenseId) {
       const expense = state.expenses.find(e => e.id === expenseId);
       if (!expense) return;
-
-      document.getElementById('editExpenseId').value = expense.id;
-      document.getElementById('editItemTitle').value = expense.title;
-      document.getElementById('editItemAmount').value = expense.amount;
-
-      const payerSelect = document.getElementById('editItemPayer');
-      payerSelect.innerHTML = '';
-      state.people.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = p.name;
-        if (p.id === expense.payerId) opt.selected = true;
-        payerSelect.appendChild(opt);
-      });
-
-      const container = document.getElementById('editConsumerCheckboxes');
-      container.innerHTML = '';
-      state.people.forEach(p => {
-        const isChecked = expense.consumerIds.includes(p.id);
-        const label = document.createElement('label');
-        label.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#162035] border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer hover:bg-[#1e2c47] select-none transition-all';
-        label.innerHTML = `
-          <input type="checkbox" name="editConsumers" value="${p.id}" ${isChecked ? 'checked' : ''} class="rounded text-orange-600 focus:ring-orange-500 bg-[#0f172a] border-slate-600 w-3.5 h-3.5">
-          <span>${escapeHtml(p.name)}</span>
-        `;
-        container.appendChild(label);
-      });
-
-      editModal.classList.remove('hidden');
-      setTimeout(() => {
-        editModal.classList.remove('opacity-0');
-        editModalCard.classList.remove('scale-95');
-        editModalCard.classList.add('scale-100');
-      }, 10);
+      refreshDateFields();
+      $('editExpenseId').value = expense.id;
+      editFields.load(expense);
+      $('editError').hidden = true;
+      $('editModal').showModal();
     }
 
-    function closeEditModal() {
-      editModal.classList.add('opacity-0');
-      editModalCard.classList.remove('scale-100');
-      editModalCard.classList.add('scale-95');
-      setTimeout(() => {
-        editModal.classList.add('hidden');
-      }, 200);
-    }
-
-    document.getElementById('btnCancelEdit').addEventListener('click', closeEditModal);
-    document.getElementById('btnCancelEditCross').addEventListener('click', closeEditModal);
-
-    editModal.addEventListener('click', (e) => {
-      if (e.target === editModal) closeEditModal();
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !editModal.classList.contains('hidden')) {
-        closeEditModal();
-      }
-    });
-
-    document.getElementById('btnEditSelectAllConsumers').addEventListener('click', () => {
-      document.querySelectorAll('#editConsumerCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = true);
-    });
-
-    document.getElementById('btnEditClearConsumers').addEventListener('click', () => {
-      document.querySelectorAll('#editConsumerCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
-    });
-
-    document.getElementById('editExpenseForm').addEventListener('submit', (e) => {
+    $('editExpenseForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const expId = document.getElementById('editExpenseId').value;
-      const expenseIndex = state.expenses.findIndex(item => item.id === expId);
+      const expense = state.expenses.find(item => item.id === $('editExpenseId').value);
+      if (!expense) return;
 
-      if (expenseIndex === -1) return;
-
-      const title = document.getElementById('editItemTitle').value.trim();
-      const amount = parseFloat(document.getElementById('editItemAmount').value);
-      const payerId = document.getElementById('editItemPayer').value;
-
-      const selectedBoxes = Array.from(document.querySelectorAll('#editConsumerCheckboxes input[type="checkbox"]:checked'));
-      const consumerIds = selectedBoxes.map(cb => cb.value);
-
-      if (!title || isNaN(amount) || amount <= 0 || !payerId || consumerIds.length === 0) {
-        showToast(I18N.messages.fillAllFields, '⚠️');
+      const { values, error } = editFields.read();
+      if (error) {
+        $('editError').textContent = error;
+        $('editError').hidden = false;
         return;
       }
 
       pushStateToHistory();
+      Object.assign(expense, values);
+      $('editModal').close();
+      commit(I18N.messages.expenseUpdated, '✏️');
+    });
 
-      state.expenses[expenseIndex] = {
-        id: expId,
-        title,
-        amount,
-        payerId,
-        consumerIds
+    // --- ÖDEMELER ---
+    let paymentAmountTouched = false;
+
+    function openPaymentModal({ id = '', fromId = '', toId = '', amount = '', date = todayStr() } = {}) {
+      if (state.people.length < 2) {
+        showToast(I18N.messages.requireTwoPeople, '⚠️');
+        return;
+      }
+      refreshDateFields();
+      $('paymentModalTitle').textContent = id ? I18N.payments.editTitle : I18N.payments.addTitle;
+      $('paymentId').value = id;
+      fillPersonSelect($('paymentFrom'), fromId);
+      fillPersonSelect($('paymentTo'), toId);
+      $('paymentAmount').value = amount === '' ? '' : Number(amount).toFixed(2);
+      $('paymentDate').value = date || todayStr();
+      paymentAmountTouched = Boolean(id);
+      updatePaymentHint();
+      $('paymentModal').showModal();
+    }
+
+    // Girilen ödemenin sonucunu kaydetmeden önce gösterir. Düzenlenen ödemenin eski hâli hesaba katılmaz.
+    function updatePaymentHint() {
+      const fromId = $('paymentFrom').value;
+      const toId = $('paymentTo').value;
+      const amount = toKurus($('paymentAmount').value);
+      const hint = $('paymentHint');
+
+      const show = (cls, text) => {
+        hint.className = `note ${cls}`;
+        hint.textContent = text;
+        hint.hidden = !text;
       };
 
-      closeEditModal();
-      saveState();
-      render();
-      showToast(I18N.messages.expenseUpdated, '✏️');
+      if (!fromId || !toId) return show('', '');
+      if (fromId === toId) return show('bad', I18N.payments.samePerson);
+      if (amount <= 0) return show('', '');
+
+      const { totals } = calculateSettlement($('paymentId').value);
+      const debt = Math.max(0, -totals[fromId].net);
+      const credit = Math.max(0, totals[toId].net);
+      const names = { from: personName(fromId), to: personName(toId) };
+      const money = (kurus) => formatMoney(fromKurus(kurus));
+
+      if (debt === 0) return show('warn', t(I18N.payments.hintNoDebt, names));
+      if (amount > debt) return show('warn', t(I18N.payments.hintOverDebt, { ...names, amount: money(debt) }));
+      if (amount > credit) return show('warn', t(I18N.payments.hintOverCredit, { ...names, amount: money(credit) }));
+      if (amount === debt) return show('good', t(I18N.payments.hintSettled, names));
+      return show('', t(I18N.payments.hintRemaining, { ...names, amount: money(debt - amount) }));
+    }
+
+    function onPaymentPeopleChange() {
+      // Tutar elle girilmediyse, seçilen iki kişi arasındaki önerilen transfer tutarı yazılır.
+      if (!paymentAmountTouched) {
+        const match = calculateSettlement().transfers
+          .find(tr => tr.fromId === $('paymentFrom').value && tr.toId === $('paymentTo').value);
+        $('paymentAmount').value = match ? fromKurus(match.amount).toFixed(2) : '';
+      }
+      updatePaymentHint();
+    }
+
+    $('paymentFrom').addEventListener('change', onPaymentPeopleChange);
+    $('paymentTo').addEventListener('change', onPaymentPeopleChange);
+    $('paymentAmount').addEventListener('input', () => { paymentAmountTouched = true; updatePaymentHint(); });
+    $('btnAddPayment').addEventListener('click', () => openPaymentModal());
+
+    $('paymentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = $('paymentId').value;
+      const values = {
+        fromId: $('paymentFrom').value,
+        toId: $('paymentTo').value,
+        amount: fromKurus(toKurus($('paymentAmount').value)),
+        date: $('paymentDate').value
+      };
+
+      // Aynı kişi seçildiyse açıklaması zaten pencerede görünüyor.
+      if (!values.fromId || !values.toId || values.fromId === values.toId || !(values.amount > 0) || !values.date) return;
+
+      pushStateToHistory();
+      if (id) {
+        Object.assign(state.payments.find(pay => pay.id === id), values);
+      } else {
+        state.payments.push({ id: generateId(), ...values, createdAt: new Date().toISOString() });
+      }
+      $('paymentModal').close();
+      commit(id ? I18N.messages.paymentUpdated : I18N.messages.paymentSaved, '💸');
     });
 
+    // --- YEDEKLEME ---
+    const BACKUP_VERSION = 1;
+    const LAST_BACKUP_KEY = 'BORCPAY_LAST_BACKUP';
+    const BACKUP_REMINDER_DAYS = 30;
+
+    const hasRecords = () => state.people.length + state.expenses.length + state.payments.length > 0;
+
+    function renderBackup() {
+      let last = null;
+      try { last = localStorage.getItem(LAST_BACKUP_KEY); } catch (e) {}
+      const lastDate = last && !isNaN(Date.parse(last)) ? new Date(last) : null;
+      const overdue = lastDate && hasRecords() && Date.now() - lastDate > BACKUP_REMINDER_DAYS * 86400000;
+
+      $('lastBackup').textContent = lastDate ? t(I18N.backup.last, { date: formatDate(toDateStr(lastDate)) }) : I18N.backup.never;
+      $('backupNote').className = overdue ? 'note warn' : 'note';
+      $('backupNote').textContent = overdue ? I18N.backup.overdue : I18N.backup.note;
+    }
+
+    function exportBackup() {
+      if (!hasRecords()) {
+        showToast(I18N.backup.nothing, '⚠️');
+        return;
+      }
+      const now = new Date();
+      const backup = { app: 'BorcPay', version: BACKUP_VERSION, exportedAt: now.toISOString(), data: state };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = t(I18N.backup.filePrefix, { date: toDateStr(now) });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+      try { localStorage.setItem(LAST_BACKUP_KEY, now.toISOString()); } catch (e) {}
+      renderBackup();
+      showToast(I18N.backup.exported, '💾');
+    }
+
+    // Geçerliyse { data }, değilse { error } döner. Mevcut kayıtlara dokunmaz.
+    function parseBackup(text) {
+      try {
+        const backup = JSON.parse(text);
+        if (backup.app !== 'BorcPay' || !(backup.version >= 1)) return { error: I18N.backup.invalid };
+        if (backup.version > BACKUP_VERSION) return { error: I18N.backup.tooNew };
+        if (!Array.isArray(backup.data.people) || !Array.isArray(backup.data.expenses)) return { error: I18N.backup.invalid };
+        return { data: normalizeState(backup.data) };
+      } catch (e) {
+        return { error: I18N.backup.invalid };
+      }
+    }
+
+    async function importBackup(file) {
+      const { data, error } = parseBackup(await file.text());
+      if (error) {
+        showToast(error, '⚠️');
+        return;
+      }
+      const ok = await askConfirm({
+        title: I18N.backup.confirmTitle,
+        text: t(I18N.backup.confirmText, { people: data.people.length, expenses: data.expenses.length, payments: data.payments.length }),
+        okLabel: I18N.backup.confirmOk
+      });
+      if (!ok) return;
+      pushStateToHistory();
+      state = data;
+      commit(I18N.backup.imported, '💾');
+    }
+
+    $('btnExport').addEventListener('click', exportBackup);
+    $('btnImport').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      e.target.value = ''; // Aynı dosya yeniden seçilebilsin.
+      if (file) importBackup(file);
+    });
+
+    // --- LİSTE DÜĞMELERİ ---
     document.addEventListener('click', (e) => {
-      const invoiceBtn = e.target.closest('[data-download-invoice]');
-      if (invoiceBtn) {
-        const personId = invoiceBtn.getAttribute('data-download-invoice');
-        const recipientName = invoiceBtn.getAttribute('data-recipient-name') || '';
-        const amount = invoiceBtn.getAttribute('data-transfer-amount') || 0;
-        generateInvoicePdf(personId, recipientName, amount);
-        return;
-      }
+      const target = (attr) => e.target.closest(`[${attr}]`);
+      let btn;
 
-      const editBtn = e.target.closest('[data-edit-expense]');
-      if (editBtn) {
-        const eId = editBtn.getAttribute('data-edit-expense');
-        openEditModal(eId);
-        return;
-      }
-
-      const removePersonBtn = e.target.closest('[data-remove-person]');
-      if (removePersonBtn) {
-        const pId = removePersonBtn.getAttribute('data-remove-person');
-        const pObj = state.people.find(p => p.id === pId);
-        const name = pObj ? pObj.name : I18N.people.defaultName;
-
+      if ((btn = target('data-download-invoice'))) {
+        generateInvoicePdf(btn.dataset.from, btn.dataset.to, btn.dataset.amount);
+      } else if ((btn = target('data-pay'))) {
+        openPaymentModal({ fromId: btn.dataset.from, toId: btn.dataset.to, amount: btn.dataset.amount });
+      } else if ((btn = target('data-edit-payment'))) {
+        openPaymentModal(state.payments.find(pay => pay.id === btn.dataset.editPayment));
+      } else if ((btn = target('data-remove-payment'))) {
         pushStateToHistory();
-
-        state.people = state.people.filter(p => p.id !== pId);
-        state.expenses = state.expenses.filter(exp => exp.payerId !== pId);
-        state.expenses.forEach(exp => {
-          exp.consumerIds = exp.consumerIds.filter(id => id !== pId);
-        });
-        state.expenses = state.expenses.filter(exp => exp.consumerIds.length > 0);
-
-        saveState();
-        render();
-        showToast(t(I18N.messages.personDeleted, { name: name }), '🗑️');
-        return;
-      }
-
-      const removeExpenseBtn = e.target.closest('[data-remove-expense]');
-      if (removeExpenseBtn) {
-        const eId = removeExpenseBtn.getAttribute('data-remove-expense');
+        state.payments = state.payments.filter(pay => pay.id !== btn.dataset.removePayment);
+        commit(I18N.messages.paymentDeleted, '🗑️');
+      } else if ((btn = target('data-edit-expense'))) {
+        openEditModal(btn.dataset.editExpense);
+      } else if ((btn = target('data-remove-person'))) {
+        removePerson(btn.dataset.removePerson);
+      } else if ((btn = target('data-remove-expense'))) {
         pushStateToHistory();
-        state.expenses = state.expenses.filter(exp => exp.id !== eId);
-        saveState();
-        render();
-        showToast(I18N.messages.expenseDeleted, '🗑️');
+        state.expenses = state.expenses.filter(exp => exp.id !== btn.dataset.removeExpense);
+        commit(I18N.messages.expenseDeleted, '🗑️');
       }
     });
 
-    document.getElementById('btnUndo').addEventListener('click', undoAction);
-    document.getElementById('btnRedo').addEventListener('click', redoAction);
+    // --- GERİ AL / İLERİ AL / SIFIRLA ---
+    $('btnUndo').addEventListener('click', undoAction);
+    $('btnRedo').addEventListener('click', redoAction);
 
     window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-        if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
-          e.preventDefault();
-          undoAction();
-        } else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) {
-          e.preventDefault();
-          redoAction();
-        }
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      // Yazı alanında tarayıcının kendi metin geri alması çalışsın.
+      if (document.querySelector('dialog[open]') || e.target.closest('input:not([type="checkbox"]), select')) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undoAction();
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        redoAction();
       }
     });
 
-    document.getElementById('btnClearAll').addEventListener('click', () => {
+    $('btnClearAll').addEventListener('click', async () => {
       if (state.people.length === 0 && state.expenses.length === 0) return;
-      if (!confirm(I18N.messages.resetConfirm)) return;
+      const ok = await askConfirm({ title: I18N.confirm.resetTitle, text: I18N.confirm.resetText, okLabel: I18N.actions.reset });
+      if (!ok) return;
       pushStateToHistory();
-      state = { people: [], expenses: [] };
-      saveState();
-      render();
-      showToast(I18N.messages.resetSuccess, '🧹');
+      state = emptyState();
+      commit(I18N.messages.resetSuccess, '🧹');
     });
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      await loadExternalLocales();
-      initStaticLocales();
-      loadState();
-      render();
-    });
+    // --- BAŞLANGIÇ ---
+    initStaticLocales();
+    refreshDateFields();
+    loadState();
+    render();
+    // Tarayıcıdan, yer açmak için bu verileri kendiliğinden silmemesi istenir.
+    if (hasRecords() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   </script>
 </body>
 </html>

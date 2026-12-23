@@ -1,17 +1,17 @@
 {
-  "name": "BorchPay",
-  "short_name": "BorchPay",
+  "name": "BorcPay",
+  "short_name": "BorcPay",
+  "lang": "tr",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#d6782b",
-  "orientation": "portrait",
+  "background_color": "#0c1022",
+  "theme_color": "#0c1022",
   "icons": [
     {
       "src": "logo.png",
-      "sizes": "512x512",
+      "sizes": "1200x1200",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
