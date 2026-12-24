@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// BorcPay güvenlik kuralları. Firebase konsolunda Firestore > Rules bölümüne yapıştırılır.
+// Bir grubu yalnızca üyeleri okuyup yazabilir. Üye olmak için davet bağlantısındaki kod gerekir.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function uid() { return request.auth.uid; }
+    function isText(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
+
+    match /groups/{groupId} {
+      function isMember(group) { return request.auth != null && uid() in group.members; }
+
+      function validGroup(group) {
+        return group.keys().hasOnly(['name', 'invite', 'members', 'lastJoin', 'createdAt'])
+          && isText(group.name, 60)
+          && group.invite is string && group.invite.size() >= 20 && group.invite.size() <= 64
+          && group.members is map && group.members.size() <= 200;
+      }
+
+      // Üye listesinde herkes yalnızca kendini ekleyip çıkarabilir.
+      function changesOnlyOwnMembership() {
+        return request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid()]);
+      }
+
+      function joinsWithInvite() {
+        return request.resource.data.lastJoin == resource.data.invite
+          && uid() in request.resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'lastJoin']);
+      }
+
+      allow get: if isMember(resource.data);
+      allow create: if request.auth != null
+        && validGroup(request.resource.data)
+        && request.resource.data.members.keys().hasOnly([uid()]);
+      allow update: if request.auth != null
+        && validGroup(request.resource.data)
+        && changesOnlyOwnMembership()
+        && (isMember(resource.data) || joinsWithInvite());
+
+      function groupMember() {
+        return request.auth != null
+          && uid() in get(/databases/$(database)/documents/groups/$(groupId)).data.members;
+      }
+
+      function validRecord(data) {
+        return data.amount is number && data.amount >= 0 && data.amount <= 1000000000
+          && (data.date == null || (data.date is string && data.date.size() == 10))
+          && (data.createdAt == null || (data.createdAt is string && data.createdAt.size() <= 40));
+      }
+
+      match /people/{id} {
+        allow read, delete: if groupMember();
+        allow create, update: if groupMember()
+          && request.resource.data.keys().hasOnly(['name', 'deleted'])
+          && isText(request.resource.data.name, 200)
+          && request.resource.data.deleted is bool;
+      }
+
+      match /expenses/{id} {
+        allow read, delete: if groupMember();
+        allow create, update: if groupMember()
+          && request.resource.data.keys().hasOnly(['title', 'amount', 'payers', 'splitMode', 'consumerIds', 'shares', 'date', 'createdAt'])
+          && validRecord(request.resource.data)
+          && request.resource.data.title is string && request.resource.data.title.size() <= 1000
+          && request.resource.data.payers is list && request.resource.data.payers.size() <= 200
+          && request.resource.data.consumerIds is list && request.resource.data.consumerIds.size() <= 200
+          && request.resource.data.shares is map && request.resource.data.shares.size() <= 200
+          && request.resource.data.splitMode in ['equal', 'amount', 'share'];
+      }
+
+      match /payments/{id} {
+        allow read, delete: if groupMember();
+        allow create, update: if groupMember()
+          && request.resource.data.keys().hasOnly(['fromId', 'toId', 'amount', 'date', 'createdAt'])
+          && validRecord(request.resource.data)
+          && isText(request.resource.data.fromId, 200)
+          && isText(request.resource.data.toId, 200);
+      }
+    }
+  }
+}

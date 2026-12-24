@@ -517,6 +517,83 @@ input[type='date'].control { -webkit-appearance: none; appearance: none; text-al
 
 .backup-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .625rem; margin-top: .875rem; }
 
+/* Katlanır panel */
+.collapse { margin-top: 1.25rem; }
+.collapse summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .75rem;
+  min-height: 2.75rem;
+  border-radius: .75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.collapse summary::-webkit-details-marker { display: none; }
+.collapse summary h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
+.collapse summary span { font-size: .8125rem; color: var(--muted); }
+.collapse summary .overdue { color: var(--accent); }
+.collapse summary .icon { margin-left: auto; color: var(--muted); transition: transform .15s; }
+.collapse[open] summary { margin-bottom: 1rem; }
+.collapse[open] summary .icon { transform: rotate(180deg); }
+
+/* ---------- Ortak grup ---------- */
+
+.book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-bottom: 1.25rem;
+  padding: .875rem 1rem;
+  border-radius: 1.25rem;
+}
+.book-info { flex: 1 1 16rem; min-width: 0; }
+.book-info .control { max-width: 24rem; margin-bottom: .375rem; font-weight: 600; }
+.book-status { font-size: .8125rem; color: var(--muted); }
+.book-status::before {
+  content: '';
+  display: inline-block;
+  width: .5rem;
+  height: .5rem;
+  margin-right: .4375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.book-status[data-status='live']::before { background: var(--good); }
+.book-status[data-status='offline'], .book-status[data-status='sending'] { color: var(--accent); }
+.book-status[data-status='denied'], .book-status[data-status='failed'] { color: var(--bad); }
+.book-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 639px) {
+  .book-actions { width: 100%; }
+  .book-actions .btn { flex: 1; padding-inline: .625rem; }
+}
+
+#records { transition: opacity .15s; }
+#records[inert] { opacity: .5; }
+
+/* ---------- Filtreler ---------- */
+
+.head-tools { display: flex; align-items: center; gap: .5rem; }
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: .75rem;
+  margin-bottom: .875rem;
+}
+.filter-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 .75rem;
+  margin-bottom: .5rem;
+  font-size: .8125rem;
+  color: var(--text-2);
+}
+[aria-expanded='true'].btn { background: var(--accent-tint); border-color: var(--accent-edge); }
+
 /* ---------- Listeler ---------- */
 
 .badge {
@@ -627,6 +704,7 @@ dialog[open] { animation: rise .18s ease-out; }
 dialog .form { padding: 1.25rem; }
 dialog .panel-head { margin: 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: .625rem; }
+.dialog-actions.split { flex-wrap: wrap; justify-content: space-between; }
 #confirmDialog { width: min(26rem, calc(100% - 2rem)); }
 #confirmDialog p { color: var(--text-2); }
 
