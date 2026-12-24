@@ -1,11 +1,13 @@
 // Sürüm her yayında artırılmalı: eski önbellek bu sayede temizlenir.
 const CACHE_PREFIX = 'hesap-app-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.0';
+const CACHE_NAME = CACHE_PREFIX + 'v2.1';
 const ASSETS = [
   './index.html',
   './styles.css',
+  './sync.js',
   './manifest.json',
   './logo.png',
+  './vendor/firebase.js',
   './vendor/jspdf.umd.min.js',
   './vendor/jspdf.plugin.autotable.min.js',
   './vendor/inter-latin-wght-normal.woff2',
