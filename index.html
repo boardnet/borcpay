@@ -49,6 +49,7 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9.5l5-5 5 5M4 20h16"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -86,7 +87,7 @@
   </header>
 
   <main class="wrap">
-    <!-- Hangi kayıtların açık olduğu: bu cihazdakiler ya da ortak bir grup -->
+    <!-- Hangi kayıtların açık olduğu: bu cihazdakiler ya da ortak bir oda -->
     <section class="book glass" data-i18n-label="book.label">
       <div class="book-info">
         <strong id="bookName"></strong>
@@ -94,13 +95,20 @@
         <p id="bookStatus" class="book-status" role="status"></p>
       </div>
       <div class="book-actions">
+        <button id="btnAccount" type="button" class="btn"><svg class="icon"><use href="#i-user"/></svg><span data-i18n="account.button"></span></button>
         <button id="btnJoin" type="button" class="btn"><svg class="icon"><use href="#i-link"/></svg><span data-i18n="book.join"></span></button>
-        <button id="btnShare" type="button" class="btn btn-primary"><svg class="icon"><use href="#i-users"/></svg><span data-i18n="book.share"></span></button>
-        <button id="btnInvite" type="button" class="btn btn-primary"><svg class="icon"><use href="#i-users"/></svg><span data-i18n="book.invite"></span></button>
+        <button id="btnNewRoom" type="button" class="btn"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="book.newRoom"></span></button>
+        <button id="btnRoom" type="button" class="btn btn-primary"><svg class="icon"><use href="#i-users"/></svg><span data-i18n="book.members"></span></button>
+        <button id="btnForget" type="button" class="btn btn-danger" data-i18n="book.forget"></button>
+      </div>
+      <div id="claimBar" class="claim note warn" hidden>
+        <p data-i18n="book.claimNote"></p>
+        <button id="btnClaim" type="button" class="btn btn-sm btn-primary" data-i18n="book.claim"></button>
       </div>
     </section>
 
     <div id="records">
+    <p id="myStatus" class="my-status glass" hidden></p>
     <section class="stats">
       <div class="stat glass"><span data-i18n="stats.totalExpense"></span><strong id="statTotalExpense"></strong></div>
       <div class="stat glass"><span data-i18n="stats.peopleCount"></span><strong id="statTotalPeople"></strong></div>
@@ -345,27 +353,35 @@
     </form>
   </dialog>
 
-  <!-- Grup kurma penceresi -->
-  <dialog id="shareModal" class="glass" aria-labelledby="shareTitle">
-    <form id="shareForm" class="form">
+  <!-- Oda kurma penceresi -->
+  <dialog id="newRoomModal" class="glass" aria-labelledby="newRoomTitle">
+    <form id="newRoomForm" class="form">
       <div class="panel-head">
-        <h2 id="shareTitle" data-i18n="book.shareTitle"></h2>
+        <h2 id="newRoomTitle" data-i18n="book.newRoom"></h2>
         <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
       </div>
       <div class="field">
-        <label for="groupName" data-i18n="book.nameLabel"></label>
-        <input id="groupName" class="control" type="text" required maxlength="60" autocomplete="off" data-i18n-placeholder="book.namePlaceholder">
+        <label for="roomName" data-i18n="book.nameLabel"></label>
+        <input id="roomName" class="control" type="text" required maxlength="60" autocomplete="off" data-i18n-placeholder="book.namePlaceholder">
       </div>
-      <p id="shareNote" class="note"></p>
-      <p id="shareError" class="note bad" role="alert" hidden></p>
+      <div class="field">
+        <label for="newRoomNick" data-i18n="book.nickLabel"></label>
+        <input id="newRoomNick" class="control" type="text" required maxlength="40" autocomplete="nickname" data-i18n-placeholder="book.nickPlaceholder">
+      </div>
+      <div id="roomStart" class="segmented two" role="radiogroup" data-i18n-group="book.startLabel">
+        <label><input type="radio" name="roomStart" value="empty"><span data-i18n="book.startEmpty"></span></label>
+        <label><input type="radio" name="roomStart" value="copy"><span data-i18n="book.startCopy"></span></label>
+      </div>
+      <p id="newRoomNote" class="note"></p>
+      <p id="newRoomError" class="note bad" role="alert" hidden></p>
       <div class="dialog-actions">
         <button type="button" class="btn" data-close-dialog data-i18n="actions.cancel"></button>
-        <button type="submit" class="btn btn-primary" data-i18n="book.shareOk"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="book.createOk"></button>
       </div>
     </form>
   </dialog>
 
-  <!-- Gruba katılma penceresi -->
+  <!-- Odaya katılma penceresi -->
   <dialog id="joinModal" class="glass" aria-labelledby="joinTitle">
     <form id="joinForm" class="form">
       <div class="panel-head">
@@ -376,6 +392,10 @@
         <label for="joinLink" data-i18n="book.linkLabel"></label>
         <input id="joinLink" class="control" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="book.linkPlaceholder">
       </div>
+      <div class="field">
+        <label for="joinNick" data-i18n="book.nickLabel"></label>
+        <input id="joinNick" class="control" type="text" required maxlength="40" autocomplete="nickname" data-i18n-placeholder="book.nickPlaceholder">
+      </div>
       <p class="note" data-i18n="book.joinNote"></p>
       <p id="joinError" class="note bad" role="alert" hidden></p>
       <div class="dialog-actions">
@@ -385,13 +405,47 @@
     </form>
   </dialog>
 
-  <!-- Davet ve grup ayarları penceresi -->
-  <dialog id="inviteModal" class="glass" aria-labelledby="inviteTitle">
-    <div class="form">
+  <!-- Takma ad ve hesaplaşmadaki kişi -->
+  <dialog id="meModal" class="glass" aria-labelledby="meTitle">
+    <form id="meForm" class="form">
       <div class="panel-head">
-        <h2 id="inviteTitle" data-i18n="book.inviteTitle"></h2>
+        <h2 id="meTitle" data-i18n="book.meTitle"></h2>
         <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
       </div>
+      <div class="field">
+        <label for="meNick" data-i18n="book.nickLabel"></label>
+        <input id="meNick" class="control" type="text" required maxlength="40" autocomplete="nickname" data-i18n-placeholder="book.nickPlaceholder">
+      </div>
+      <div class="field">
+        <label for="mePerson" data-i18n="book.personLabel"></label>
+        <select id="mePerson" class="control" required></select>
+      </div>
+      <p class="note" data-i18n="book.meNote"></p>
+      <p id="meError" class="note bad" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog data-i18n="actions.cancel"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="actions.save"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Üyeler, davet ve oda ayarları -->
+  <dialog id="roomModal" class="glass" aria-labelledby="roomTitle">
+    <div class="form">
+      <div class="panel-head">
+        <h2 id="roomTitle"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <ul id="memberList" class="list" data-i18n-group="book.members"></ul>
+      <form id="renameForm">
+        <div class="field">
+          <label for="renameInput" data-i18n="book.nameLabel"></label>
+          <div class="inline-form">
+            <input id="renameInput" class="control" type="text" required maxlength="60" autocomplete="off">
+            <button type="submit" class="btn" data-i18n="actions.save"></button>
+          </div>
+        </div>
+      </form>
       <div class="field">
         <label for="inviteLink" data-i18n="book.linkLabel"></label>
         <input id="inviteLink" class="control" type="text" readonly>
@@ -401,6 +455,56 @@
       <div class="dialog-actions split">
         <button id="btnRenew" type="button" class="btn" data-i18n="book.renew"></button>
         <button id="btnLeave" type="button" class="btn btn-danger" data-i18n="book.leave"></button>
+        <button id="btnDeleteRoom" type="button" class="btn btn-danger" data-i18n="book.deleteRoom"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- İsteğe bağlı hesap -->
+  <dialog id="accountModal" class="glass" aria-labelledby="accountTitle">
+    <div class="form">
+      <div class="panel-head">
+        <h2 id="accountTitle" data-i18n="account.title"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <form id="accountForm" class="stack">
+        <div id="accountMode" class="segmented two" role="radiogroup" data-i18n-group="account.title">
+          <label><input type="radio" name="accountMode" value="create" checked><span data-i18n="account.create"></span></label>
+          <label><input type="radio" name="accountMode" value="signIn"><span data-i18n="account.signIn"></span></label>
+        </div>
+        <p id="accountNote" class="note"></p>
+        <div class="field">
+          <label for="accountEmail" data-i18n="account.emailLabel"></label>
+          <input id="accountEmail" class="control" type="email" required autocomplete="email">
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="accountPassword" data-i18n="account.passwordLabel"></label>
+            <button id="btnForgot" type="button" class="link-btn" data-i18n="account.forgot"></button>
+          </div>
+          <input id="accountPassword" class="control" type="password" required minlength="6">
+        </div>
+        <p id="accountError" class="note bad" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block"></button>
+      </form>
+      <div id="accountPanel" class="stack">
+        <p id="accountInfo" class="note good"></p>
+        <div class="dialog-actions split">
+          <button id="btnChangePassword" type="button" class="btn" data-i18n="account.changePassword"></button>
+          <button id="btnSignOut" type="button" class="btn" data-i18n="account.signOut"></button>
+        </div>
+        <details class="plain">
+          <summary data-i18n="account.delete"></summary>
+          <form id="deleteAccountForm" class="stack">
+            <p class="note warn" data-i18n="account.deleteNote"></p>
+            <div class="field">
+              <label for="deletePassword" data-i18n="account.passwordLabel"></label>
+              <input id="deletePassword" class="control" type="password" required autocomplete="current-password">
+            </div>
+            <p id="deleteError" class="note bad" role="alert" hidden></p>
+            <button type="submit" class="btn btn-danger" data-i18n="account.delete"></button>
+          </form>
+        </details>
       </div>
     </div>
   </dialog>
@@ -417,7 +521,8 @@
     </form>
   </dialog>
 
-  <div id="toast" class="toast glass" role="status"></div>
+  <!-- popover: açık bir pencerenin de üstünde görünür. -->
+  <div id="toast" class="toast glass" role="status" popover="manual"></div>
 
   <script>
     // --- LOCALES (TÜM METİNLERİN TEK MERKEZİ) ---
@@ -425,8 +530,8 @@
       app: {
         title: "BorcPay",
         name: "BorcPay",
-        version: "v2.1 • by Scoffi and Furkna",
-        footer: "BorcPay v2.1 • by Scoffi and Furkna. All rights reserved."
+        version: "v2.2 • by Scoffi and Furkna",
+        footer: "BorcPay v2.2 • by Scoffi and Furkna. All rights reserved."
       },
       actions: {
         undo: "Geri Al",
@@ -453,6 +558,7 @@
         delete: "Sil",
         cancel: "Vazgeç",
         close: "Kapat",
+        save: "Kaydet",
         saveChanges: "Değişiklikleri Kaydet",
         downloadInvoice: "PDF",
         downloadInvoiceTitle: "Kişisel PDF Harcama ve Borç Faturası İndir"
@@ -460,53 +566,139 @@
       book: {
         label: "Açık kayıtlar",
         personal: "Bu cihazdaki kayıtlar",
-        share: "Grubu Paylaş",
-        join: "Bağlantıyla Katıl",
-        invite: "Davet Et",
+        newRoom: "Yeni Oda",
+        join: "Katıl",
+        members: "Üyeler",
+        forget: "Listeden Kaldır",
         statusPersonal: "Yalnızca bu cihazda duruyor",
-        statusLoading: "Grup yükleniyor…",
+        statusLoading: "Oda yükleniyor…",
         statusLive: "Canlı, değişiklikler herkeste görünür",
         statusSending: "Gönderiliyor…",
         statusOffline: "Çevrimdışı, değişiklikler bağlanınca gönderilir",
-        statusDenied: "Bu grup açılamadı. Üyelikten çıkmış olabilirsiniz.",
-        statusFailed: "Gruba bağlanılamadı. İnterneti kontrol edip sayfayı yenileyin.",
-        devices: "{count} cihaz",
-        shareTitle: "Grubu Paylaş",
-        nameLabel: "Grup adı",
+        statusDenied: "Bu odadan çıkarıldınız ya da oda silindi.",
+        statusFailed: "Odaya bağlanılamadı. İnterneti kontrol edip sayfayı yenileyin.",
+        memberCount: "{count} üye",
+        nameLabel: "Oda adı",
         namePlaceholder: "Örn: Ev arkadaşları, Tatil",
-        shareNote: "Bu cihazdaki {records} gruba kopyalanır. Davet ettiğiniz herkes bunları görür, ekler, düzenler ve siler. Kayıtlar Google Firebase sunucularında tutulur. Cihazdaki kopyanız silinmez.",
-        shareNoteEmpty: "Boş bir grup açılır. Davet ettiğiniz herkes kayıtları görür, ekler, düzenler ve siler. Kayıtlar Google Firebase sunucularında tutulur.",
+        nickLabel: "Takma adınız",
+        nickPlaceholder: "Ortakların göreceği ad",
+        startLabel: "Başlangıç kayıtları",
+        startEmpty: "Boş başla",
+        startCopy: "Kayıtları kopyala",
+        copyNote: "Bu cihazdaki {records} odaya kopyalanır, cihazdaki kopyanız silinmez. Üyeler hepsini görür. Oda kayıtları Google Firebase sunucularında tutulur.",
+        emptyNote: "Odanın kurucusu siz olursunuz. Üyeler odadaki bütün kayıtları görür. Oda kayıtları Google Firebase sunucularında tutulur.",
         peopleCount: "{count} kişi",
-        shareOk: "Grubu Oluştur",
+        createOk: "Odayı Kur",
         working: "Bekleyin…",
-        joinTitle: "Ortak Gruba Katıl",
+        joinTitle: "Odaya Katıl",
         linkLabel: "Davet bağlantısı",
         linkPlaceholder: "Size gönderilen bağlantıyı yapıştırın",
-        joinNote: "Bu cihazdaki kayıtlarınız silinmez ve gruba eklenmez. İstediğiniz zaman onlara dönebilirsiniz.",
+        joinNote: "Bu cihazdaki kayıtlarınız silinmez ve odaya eklenmez. İstediğiniz zaman onlara dönebilirsiniz.",
         joinOk: "Katıl",
-        inviteTitle: "Ortaklarınızı Davet Edin",
-        inviteNote: "Bağlantıyı alan herkes gruba katılıp kayıtları değiştirebilir. Yalnızca ortaklarınıza gönderin.",
-        sendInvite: "Bağlantıyı Gönder",
-        copyInvite: "Bağlantıyı Kopyala",
-        inviteText: "BorcPay'de \"{name}\" grubuna katıl:",
+        meTitle: "Siz hangisisiniz?",
+        personLabel: "Hesaplaşmadaki kişi",
+        personPrompt: "Seçin…",
+        personTaken: "{name} ({nick} seçti)",
+        personNew: "+ Beni yeni kişi olarak ekle",
+        personNone: "Hesaplaşmada yokum",
+        meNote: "Seçtiğiniz kişiye göre borcunuz üstte gösterilir ve yeni harcamalarda ödeyen olarak siz seçili gelirsiniz.",
+        meSaved: "Bilgileriniz kaydedildi.",
+        nickTaken: "Bu takma adı başka bir üye kullanıyor.",
+        personExists: "Bu isimde bir kişi zaten var. Sizseniz listeden seçin, değilseniz takma adınızı değiştirin.",
+        you: "Siz",
+        unnamed: "Adsız üye",
+        roles: { owner: "Kurucu", admin: "Admin", member: "Ortak" },
+        memberPerson: "Hesaplaşmada: {name}",
+        memberNoPerson: "Hesaplaşmada bir kişiye bağlı değil",
+        editMe: "Düzenle",
+        makeAdmin: "Admin Yap",
+        removeAdmin: "Adminliği Al",
+        transfer: "Kuruculuğu Devret",
+        kick: "Çıkar",
+        madeAdmin: "{name} artık admin.",
+        removedAdmin: "{name} artık ortak.",
+        transferTitle: "Kuruculuk {name} adlı üyeye geçsin mi?",
+        transferText: "Üye çıkarma, rol verme ve odayı silme yetkisi ona geçer. Siz admin olursunuz. Geri almak için onun size devretmesi gerekir.",
+        transferOk: "Devret",
+        transferred: "{name} artık odanın kurucusu.",
+        kickTitle: "{name} odadan çıkarılsın mı?",
+        kickText: "Girdiği kayıtlar odada kalır. Eski davet bağlantısı geçersiz olur, isterseniz yeni bağlantıyla yeniden davet edebilirsiniz.",
+        kickOk: "Çıkar",
+        kicked: "{name} çıkarıldı, davet bağlantısı yenilendi.",
+        renamed: "Oda adı değişti.",
+        inviteNote: "Bağlantıyı alan herkes ortak olarak katılır. Ortaklar kayıt ekler ve yalnızca kendi eklediklerini değiştirir.",
+        sendInvite: "Davet Bağlantısını Gönder",
+        copyInvite: "Davet Bağlantısını Kopyala",
+        inviteText: "BorcPay'de \"{name}\" odasına katıl:",
         renew: "Bağlantıyı Yenile",
         renewTitle: "Bağlantı yenilensin mi?",
-        renewText: "Eski bağlantıyla artık kimse katılamaz. Gruptaki kişiler grupta kalır.",
+        renewText: "Eski bağlantıyla artık kimse katılamaz. Üyeler odada kalır.",
         renewOk: "Yenile",
-        leave: "Gruptan Ayrıl",
-        leaveTitle: "Gruptan ayrılmak istiyor musunuz?",
-        leaveText: "Grubun kayıtları diğer ortaklarda kalır. Siz bu cihazdaki kayıtlarınıza dönersiniz. Grubun bir kopyasını saklamak isterseniz önce yedeğini indirin.",
+        leave: "Odadan Ayrıl",
+        leaveTitle: "Odadan ayrılmak istiyor musunuz?",
+        leaveText: "Kayıtlar odada kalır. Siz bu cihazdaki kayıtlarınıza dönersiniz. Bir kopyasını saklamak isterseniz önce yedeğini indirin.",
         leaveOk: "Ayrıl",
-        created: "Grup oluşturuldu. Şimdi ortaklarınızı davet edin.",
-        joined: "Gruba katıldınız.",
-        left: "Gruptan ayrıldınız.",
+        deleteRoom: "Odayı Sil",
+        deleteTitle: "{name} silinsin mi?",
+        deleteText: "Odadaki bütün kayıtlar herkes için kalıcı olarak silinir ve geri alınamaz. Yalnızca ayrılmak istiyorsanız önce kuruculuğu devredin.",
+        deleteOk: "Odayı Sil",
+        deleted: "Oda silindi.",
+        claimNote: "Bu oda eski sürümde kurulduğu için kurucusu belli değil. Odayı siz kurduysanız üstlenin.",
+        claim: "Kurucu Ol",
+        claimTitle: "Bu odanın kurucusu siz misiniz?",
+        claimText: "Üyeleri çıkarma, rol verme ve odayı silme yetkisi size geçer.",
+        claimed: "Artık odanın kurucususunuz.",
+        created: "Oda kuruldu. Üyeler düğmesinden ortaklarınızı davet edin.",
+        joined: "Odaya katıldınız.",
+        left: "Odadan ayrıldınız.",
         renewed: "Bağlantı yenilendi.",
         copied: "Bağlantı kopyalandı.",
         badLink: "Bu bir BorcPay davet bağlantısı değil. Bağlantının tamamını yapıştırın.",
         joinDenied: "Bu bağlantı geçersiz ya da yenilenmiş. Ortağınızdan yeni bağlantı isteyin.",
-        createDenied: "Grup oluşturulamadı. Veritabanı kuralları henüz yüklenmemiş olabilir.",
+        createDenied: "Oda kurulamadı. Yeni veritabanı kuralları henüz yayımlanmamış olabilir.",
         connectFailed: "Bağlantı kurulamadı. İnterneti kontrol edip yeniden deneyin.",
-        writeFailed: "Değişiklik gruba yazılamadı ve geri alındı."
+        noPermission: "Bu işlem için yetkiniz yok.",
+        writeFailed: "Değişiklik odaya yazılamadı ve geri alındı.",
+        myDebt: "Borcunuz {amount}. Ödenecek: {list}",
+        myCredit: "Alacağınız {amount}. Ödeyecek: {list}",
+        mySettled: "Borcunuz ya da alacağınız yok.",
+        addedBy: "Ekleyen: {name}"
+      },
+      account: {
+        button: "Hesap",
+        title: "Hesap",
+        create: "Hesap Aç",
+        signIn: "Giriş Yap",
+        createNote: "İsteğe bağlıdır. Telefonunuz değişse ya da tarayıcı verisi silinse de odalarınız ve rolünüz korunur. E-postanız diğer üyelere gösterilmez.",
+        signInNote: "Hesabınızdaki odalar bu cihaza gelir. Bu cihazdaki kayıtlarınız değişmez.",
+        signInRoomsNote: "Hesabınızdaki odalar bu cihaza gelir. Bu cihazda açık olan odalara hesabınızla yeniden katılırsınız; admin olduğunuz odalarda kurucunun sizi yeniden admin yapması gerekir.",
+        emailLabel: "E-posta",
+        passwordLabel: "Şifre (en az 6 karakter)",
+        forgot: "Şifremi unuttum",
+        info: "{email} ile giriş yapıldı.",
+        unverified: " E-postanızı, gönderdiğimiz bağlantıyla doğrulayın.",
+        changePassword: "Şifremi Değiştir",
+        resetSent: "Şifre bağlantısı {email} adresine gönderildi. Gelmezse gereksiz kutusuna bakın.",
+        needEmail: "Önce e-postanızı yazın.",
+        signOut: "Çıkış Yap",
+        signOutTitle: "Çıkış yapılsın mı?",
+        signOutText: "Odalarınız bu cihazdan kalkar, yeniden giriş yapınca geri gelir. Bu cihazdaki kayıtlarınız kalır.",
+        signOutFailed: "Çıkış yapılamadı. Gönderilmemiş kayıtlarınız olabilir, internete bağlanıp yeniden deneyin.",
+        delete: "Hesabı Sil",
+        deleteNote: "Üyesi olduğunuz odalardan ayrılırsınız, yalnızca sizin bulunduğunuz odalar silinir. Bu cihazdaki kayıtlarınız kalır. Geri alınamaz.",
+        ownerFirst: "\"{room}\" odasının kurucusu sizsiniz. Önce kuruculuğu devredin ya da odayı silin.",
+        created: "Hesabınız açıldı. Doğrulama e-postası gönderildi.",
+        signedIn: "Giriş yapıldı.",
+        errors: {
+          "auth/email-already-in-use": "Bu e-postayla bir hesap var. Giriş Yap'ı seçin.",
+          "auth/invalid-credential": "E-posta ya da şifre yanlış.",
+          "auth/wrong-password": "E-posta ya da şifre yanlış.",
+          "auth/user-not-found": "E-posta ya da şifre yanlış.",
+          "auth/invalid-email": "E-posta adresi geçersiz.",
+          "auth/weak-password": "Şifre en az 6 karakter olmalı.",
+          "auth/too-many-requests": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.",
+          "auth/operation-not-allowed": "Hesap özelliği henüz açılmamış. Firebase'de Email/Password girişi etkinleştirilmeli."
+        }
       },
       filter: {
         toggle: "Filtrele",
@@ -532,7 +724,7 @@
         itemCount: "Harcama Sayısı"
       },
       people: {
-        title: "Gruptaki Kişiler",
+        title: "Kişiler",
         nameLabel: "Kişi adı",
         placeholder: "Örn: Ahmet, Ayşe...",
         countBadge: "{count} kişi",
@@ -630,7 +822,7 @@
         personResplits: "{count} harcama kalan ortaklar arasında yeniden bölünür.",
         resetTitle: "Tüm kayıtlar silinsin mi?",
         resetText: "Kişiler, harcamalar ve ödemeler silinir. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz.",
-        resetGroupText: "Kişiler, harcamalar ve ödemeler gruptaki herkes için silinir. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz."
+        resetGroupText: "Kişiler, harcamalar ve ödemeler odadaki herkes için silinir. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz."
       },
       backup: {
         title: "Yedekleme",
@@ -640,11 +832,11 @@
         last: "Son yedek: {date}",
         never: "Henüz yedek alınmadı",
         note: "Kayıtlar yalnızca bu tarayıcıda durur. Tarayıcı verisi silinirse yedekten geri yükleyebilirsiniz.",
-        noteGroup: "Grup kayıtları internette tutulur. İsterseniz bir kopyasını dosya olarak indirebilirsiniz.",
+        noteGroup: "Oda kayıtları internette tutulur. İsterseniz bir kopyasını dosya olarak indirebilirsiniz.",
         overdue: "Son yedeğin üzerinden 30 günden fazla geçti. Yeni bir yedek indirin.",
         confirmTitle: "Yedek yüklensin mi?",
         confirmText: "Yedekte {people} kişi, {expenses} harcama ve {payments} ödeme var. Şu anki kayıtların yerine geçer. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz.",
-        confirmGroupText: "Yedekte {people} kişi, {expenses} harcama ve {payments} ödeme var. Gruptaki kayıtların yerine geçer ve herkes için değişir. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz.",
+        confirmGroupText: "Yedekte {people} kişi, {expenses} harcama ve {payments} ödeme var. Odadaki kayıtların yerine geçer ve herkes için değişir. Sayfayı kapatmadan Geri Al ile döndürebilirsiniz.",
         confirmOk: "Yükle",
         exported: "Yedek indirildi.",
         imported: "Yedek yüklendi.",
@@ -684,8 +876,8 @@
         unknown: "Bilinmiyor"
       },
       messages: {
-        duplicatePerson: "Bu isimde bir kişi zaten grupta var!",
-        personAdded: "{name} gruba eklendi!",
+        duplicatePerson: "Bu isimde bir kişi zaten listede var!",
+        personAdded: "{name} eklendi!",
         requirePerson: "Lütfen önce en az bir kişi ekleyin!",
         requireTwoPeople: "Ödeme kaydetmek için en az iki kişi ekleyin!",
         requireTitle: "Lütfen ürün veya masraf başlığı girin!",
@@ -771,7 +963,7 @@
 
     let state = emptyState();
     // Her öğe bir işlemin değiştirdiği kayıtlardır. Tüm listeyi değil yalnızca bu kayıtları geri aldığı için
-    // ortak grupta başkalarının girdiklerine dokunmaz.
+    // ortak odada başkalarının girdiklerine dokunmaz.
     let undoStack = [];
     let redoStack = [];
     let changeBase = null;
@@ -839,6 +1031,11 @@
     function replay(source, target, message, icon) {
       if (source.length === 0) return;
       const changes = invert(source.pop());
+      if (!mayApply(changes)) {
+        updateUndoRedoButtons();
+        showToast(I18N.book.noPermission, '⚠️');
+        return;
+      }
       const next = applyChanges(state, changes);
       if (!next) {
         updateUndoRedoButtons();
@@ -856,6 +1053,12 @@
     // beginChange'den beri yapılan değişikliği geçmişe ekler, kaydeder ve kullanıcıya bildirir.
     function commit(message, icon) {
       const changes = diffStates(changeBase, state);
+      if (!mayApply(changes)) {
+        state = changeBase;
+        render();
+        showToast(I18N.book.noPermission, '⚠️');
+        return;
+      }
       if (changes.length > 0) {
         undoStack.push(changes);
         if (undoStack.length > 40) undoStack.shift();
@@ -902,9 +1105,13 @@
         id,
         amount: Math.max(0, fromKurus(toKurus(raw.amount))),
         date: isDateStr(raw.date) ? raw.date : (createdAt ? toDateStr(new Date(createdAt)) : null),
-        createdAt
+        createdAt,
+        ...authorOf(raw)
       };
     }
+
+    // Kaydı ekleyen üye; yalnızca oda kayıtlarında bulunur.
+    const authorOf = ({ createdBy }) => (typeof createdBy === 'string' && createdBy ? { createdBy } : {});
 
     const list = (value) => (Array.isArray(value) ? value : []).filter(item => item && typeof item === 'object');
 
@@ -930,7 +1137,7 @@
     function normalizeState(data) {
       const people = list(data && data.people)
         .filter(p => p.id && p.name)
-        .map(p => ({ id: String(p.id), name: String(p.name) }));
+        .map(p => ({ id: String(p.id), name: String(p.name), ...authorOf(p) }));
       const known = new Set(people.map(p => p.id));
 
       return {
@@ -942,19 +1149,19 @@
       };
     }
 
-    function loadState() {
-      state = emptyState();
+    // Bu cihazdaki kişisel kayıtlar.
+    function readPersonal() {
       let saved = null;
       try {
         saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) state = normalizeState(JSON.parse(saved));
+        if (saved) return normalizeState(JSON.parse(saved));
       } catch (e) {
         console.error("Kayıtlı veri okunamadı", e);
-        state = emptyState();
         // Bir sonraki kayıt üzerine yazacağı için bozuk verinin kopyası saklanır.
         try { if (saved) localStorage.setItem(STORAGE_KEY + '_YEDEK', saved); } catch (err) {}
         showToast(I18N.messages.loadFailed, '⚠️');
       }
+      return emptyState();
     }
 
     // --- BİÇİMLENDİRME ---
@@ -1030,6 +1237,11 @@
     function showToast(message, icon = '✓') {
       const toast = $('toast');
       toast.textContent = `${icon} ${message}`;
+      if (toast.showPopover) {
+        // Yeniden açmak, sonradan açılan bir pencerenin üstüne çıkarır.
+        if (toast.matches(':popover-open')) toast.hidePopover();
+        toast.showPopover();
+      }
       toast.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
@@ -1149,11 +1361,11 @@
         : state.people.map(p => `
             <div class="chip">
               <span>${escapeHtml(p.name)}</span>
-              ${actionButton('data-remove-person', p.id, `${I18N.actions.removePersonTitle}: ${p.name}`, 'close', 'danger')}
+              ${canRemovePerson(p) ? actionButton('data-remove-person', p.id, `${I18N.actions.removePersonTitle}: ${p.name}`, 'close', 'danger') : ''}
             </div>`).join('');
 
       // Ortaklardan gelen her güncellemede formu yeniden çizmek, yazılan alandan odağı alırdı.
-      const key = canonical(state.people);
+      const key = canonical([state.people, myPersonId()]);
       if (key === renderedPeople) return;
       renderedPeople = key;
       addFields.render();
@@ -1181,6 +1393,11 @@
       return `${count} <b>${escapeHtml(split.map(([id]) => personName(id)).join(', '))}</b> &bull; ${escapeHtml(perHead)}`;
     }
 
+    function authorHtml(record) {
+      const author = groupInfo && groupInfo.members.find(m => m.uid === record.createdBy);
+      return author && author.name ? ` &bull; ${escapeHtml(t(I18N.book.addedBy, { name: author.name }))}` : '';
+    }
+
     const listHtml = (records, rowHtml) => records.length === 0
       ? emptyHtml(I18N.filter.empty)
       : newestFirst(records).map(rowHtml).join('');
@@ -1196,15 +1413,15 @@
             <li class="row">
               <div class="row-main">
                 <p class="row-title">${escapeHtml(exp.title)}</p>
-                <p class="row-meta">${dateMetaHtml(exp)} &bull; <b>${escapeHtml(t(I18N.expenses.payerBadge, { name: payersText(exp) }))}</b></p>
+                <p class="row-meta">${dateMetaHtml(exp)} &bull; <b>${escapeHtml(t(I18N.expenses.payerBadge, { name: payersText(exp) }))}</b>${authorHtml(exp)}</p>
                 ${details}
               </div>
               <div class="row-side">
                 <span class="amount">${formatMoney(exp.amount)}</span>
-                <span class="row-actions">
+                ${canEdit(exp) ? `<span class="row-actions">
                   ${actionButton('data-edit-expense', exp.id, I18N.actions.editExpenseTitle, 'edit')}
                   ${actionButton('data-remove-expense', exp.id, I18N.actions.removeExpenseTitle, 'trash', 'danger')}
-                </span>
+                </span>` : ''}
               </div>
             </li>`;
         });
@@ -1225,7 +1442,7 @@
               : ['', I18N.settlement.statusBalanced];
           return `
             <tr>
-              <th scope="row" class="person">${escapeHtml(p.name)}</th>
+              <th scope="row" class="person">${escapeHtml(p.name)}${p.id === myPersonId() ? ` <span class="tag">${escapeHtml(I18N.book.you)}</span>` : ''}</th>
               <td data-label="${escapeHtml(I18N.settlement.thPaid)}">${formatMoney(fromKurus(paid))}</td>
               <td data-label="${escapeHtml(I18N.settlement.thShare)}">${formatMoney(fromKurus(consumed))}</td>
               <td data-label="${escapeHtml(I18N.settlement.thPayments)}">${payments}</td>
@@ -1273,16 +1490,30 @@
             <li class="row">
               <div class="row-main">
                 ${routeHtml(pay.fromId, pay.toId, I18N.payments.paidText)}
-                <p class="row-meta">${dateMetaHtml(pay)}</p>
+                <p class="row-meta">${dateMetaHtml(pay)}${authorHtml(pay)}</p>
               </div>
               <div class="row-side">
                 <span class="amount">${formatMoney(pay.amount)}</span>
-                <span class="row-actions">
+                ${canEdit(pay) ? `<span class="row-actions">
                   ${actionButton('data-edit-payment', pay.id, I18N.actions.editPaymentTitle, 'edit')}
                   ${actionButton('data-remove-payment', pay.id, I18N.actions.removePaymentTitle, 'trash', 'danger')}
-                </span>
+                </span>` : ''}
               </div>
             </li>`);
+    }
+
+    // Odada kendini bir kişiye bağlayan üyenin borcu ya da alacağı.
+    function renderMyStatus(totals, transfers) {
+      const me = myPersonId();
+      $('myStatus').hidden = !me;
+      if (!me) return;
+      const { net } = totals[me];
+      const others = transfers
+        .filter(tr => tr.fromId === me || tr.toId === me)
+        .map(tr => `${personName(tr.fromId === me ? tr.toId : tr.fromId)}\u00a0${formatMoney(fromKurus(tr.amount))}`).join(', ');
+      const text = net < 0 ? I18N.book.myDebt : net > 0 ? I18N.book.myCredit : I18N.book.mySettled;
+      $('myStatus').textContent = t(text, { amount: formatMoney(fromKurus(Math.abs(net))), list: others });
+      $('myStatus').dataset.net = Math.sign(net);
     }
 
     function render() {
@@ -1295,6 +1526,7 @@
       $('badgePaymentCount').textContent = t(I18N.payments.countBadge, { count: state.payments.length });
 
       const { totals, transfers } = calculateSettlement();
+      renderMyStatus(totals, transfers);
       renderPeople();
       renderExpenses();
       renderBalances(totals);
@@ -1599,6 +1831,7 @@
       let pressedOutside = false;
       dialog.addEventListener('mousedown', (e) => { pressedOutside = e.target === dialog; });
       dialog.addEventListener('click', (e) => { if (e.target === dialog && pressedOutside) dialog.close(); });
+      dialog.addEventListener('close', promptMe);
     });
 
     let pendingConfirm = null;
@@ -1636,13 +1869,14 @@
       }
 
       beginChange();
-      state.people.push({ id: generateId(), name });
+      state.people.push({ id: generateId(), name, ...author() });
       input.value = '';
       input.focus();
       commit(t(I18N.messages.personAdded, { name }), '👤');
     });
 
     async function removePerson(personId) {
+      if (!canRemovePerson(state.people.find(p => p.id === personId))) return;
       const name = personName(personId, I18N.people.defaultName);
       const isDeleted = (exp) => exp.payers.some(p => p.id === personId) || (exp.consumerIds.length === 1 && exp.consumerIds[0] === personId);
       const isPaymentOf = (pay) => pay.fromId === personId || pay.toId === personId;
@@ -1678,7 +1912,7 @@
     function createExpenseFields(mount, prefix) {
       const f = mountTemplate('expenseFieldsTemplate', mount, prefix);
       // Yazılan her değer burada tutulur: yöntem değişince ya da kişi eklenince girilenler kaybolmaz.
-      const blankDraft = () => ({ payerId: '', multiPayer: false, paid: {}, mode: 'equal', checked: {}, amounts: {}, weights: {} });
+      const blankDraft = () => ({ payerId: '', payerTouched: false, multiPayer: false, paid: {}, mode: 'equal', checked: {}, amounts: {}, weights: {} });
       let draft = blankDraft();
 
       const isChecked = (id) => draft.checked[id] !== false;
@@ -1697,7 +1931,10 @@
       }
 
       function render() {
-        if (!state.people.some(p => p.id === draft.payerId)) draft.payerId = prefix === 'add' && state.people[0] ? state.people[0].id : '';
+        const payerExists = state.people.some(p => p.id === draft.payerId);
+        if (!payerExists || (prefix === 'add' && !draft.payerTouched)) {
+          draft.payerId = prefix === 'add' && state.people[0] ? myPersonId() || state.people[0].id : '';
+        }
         fillPersonSelect(f('payer'), draft.payerId);
         f('payer').hidden = draft.multiPayer;
         f('payer').required = !draft.multiPayer;
@@ -1754,7 +1991,7 @@
       }
 
       f('amount').addEventListener('input', renderNotes);
-      f('payer').addEventListener('change', (e) => { draft.payerId = e.target.value; });
+      f('payer').addEventListener('change', (e) => { draft.payerId = e.target.value; draft.payerTouched = true; });
       f('payerToggle').addEventListener('click', () => { draft.multiPayer = !draft.multiPayer; render(); });
       f('payers').addEventListener('input', (e) => { draft.paid[e.target.dataset.person] = e.target.value; renderNotes(); });
       f('modes').addEventListener('change', (e) => {
@@ -1795,7 +2032,7 @@
 
         // Kayıttan sonra: ödeyen, ortaklar ve tarih kalır; başlık ve tutarlar temizlenir.
         clear() {
-          draft = { ...blankDraft(), payerId: draft.payerId, checked: draft.checked };
+          draft = { ...blankDraft(), payerId: draft.payerId, payerTouched: draft.payerTouched, checked: draft.checked };
           f('title').value = '';
           f('amount').value = '';
           render();
@@ -1852,7 +2089,7 @@
       }
 
       beginChange();
-      const expense = { id: generateId(), ...values, createdAt: new Date().toISOString() };
+      const expense = { id: generateId(), ...values, createdAt: new Date().toISOString(), ...author() };
       state.expenses.push(expense);
       if (!expenseFilter.matches(expense)) expenseFilter.reset(); // Yeni kayıt listede görünsün.
       addFields.clear();
@@ -1970,7 +2207,7 @@
       if (!values.fromId || !values.toId || values.fromId === values.toId || !(values.amount > 0) || !values.date) return;
 
       const payment = id ? state.payments.find(pay => pay.id === id)
-        : { id: generateId(), createdAt: new Date().toISOString() };
+        : { id: generateId(), createdAt: new Date().toISOString(), ...author() };
       if (!payment || ![values.fromId, values.toId].every(personId => state.people.some(p => p.id === personId))) {
         $('paymentModal').close();
         showToast(I18N.messages.recordGone, '⚠️');
@@ -2003,7 +2240,15 @@
       $('lastBackup').textContent = lastDate ? t(I18N.backup.last, { date: formatDate(toDateStr(lastDate)) }) : I18N.backup.never;
       $('backupNote').className = overdue ? 'note warn' : 'note';
       $('backupNote').textContent = overdue ? I18N.backup.overdue : groups.active ? I18N.backup.noteGroup : I18N.backup.note;
+      $('btnImport').hidden = !hasRole('owner');
       $('lastBackup').className = overdue ? 'overdue' : '';
+    }
+
+    // Ekleyen bilgisini yeniden yazar: yedekte bulunmaz, yüklerken bilinen kayıtlarda korunur.
+    function withAuthors(getAuthor, data = state) {
+      return Object.fromEntries(COLLECTIONS.map(col => [
+        col, data[col].map(({ createdBy, ...record }) => ({ ...record, ...getAuthor(col, record.id) }))
+      ]));
     }
 
     function exportBackup() {
@@ -2012,7 +2257,7 @@
         return;
       }
       const now = new Date();
-      const backup = { app: 'BorcPay', version: BACKUP_VERSION, exportedAt: now.toISOString(), data: state };
+      const backup = { app: 'BorcPay', version: BACKUP_VERSION, exportedAt: now.toISOString(), data: withAuthors(() => ({})) };
       const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
@@ -2051,7 +2296,10 @@
       });
       if (!ok) return;
       beginChange();
-      state = data;
+      state = withAuthors((col, id) => {
+        const current = state[col].find(record => record.id === id);
+        return current ? authorOf(current) : author();
+      }, data);
       commit(I18N.backup.imported, '💾');
     }
 
@@ -2063,32 +2311,67 @@
       if (file) importBackup(file);
     });
 
-    // --- ORTAK GRUP ---
-    // Bu cihazdaki kayıtlar (STORAGE_KEY) ile grup kayıtları birbirine karışmaz: grup açıkken cihazdakilere yazılmaz.
+    // --- ORTAK ODALAR ---
+    // Bu cihazdaki kayıtlar (STORAGE_KEY) ile oda kayıtları birbirine karışmaz: oda açıkken cihazdakilere yazılmaz.
     const GROUPS_KEY = 'BORCPAY_GROUPS';
+    const NO_PERSON = '-';  // Üye "Hesaplaşmada yokum" dedi. Boş değer, henüz sorulmadı demektir.
     let groups = loadGroups();
-    let groupInfo = null;   // Açık grubun son bilgisi: { invite, memberCount }
+    let groupInfo = null;   // Açık odanın son bilgisi: { uid, me, name, invite, hasOwner, members }
     let groupStatus = '';
+    let promptedMe = false;
     let closeGroup = () => {};
 
+    // items: [{ id, name, lost }] (lost: üyelik bitti). email: hesapla giriş yapıldıysa dolu.
     function loadGroups() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(GROUPS_KEY)) || {};
-        const items = list(saved.items).filter(g => g.id).map(g => ({ id: String(g.id), name: String(g.name || '') }));
-        return { items, active: items.some(g => g.id === saved.active) ? saved.active : null };
-      } catch (e) {
-        return { items: [], active: null };
-      }
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(GROUPS_KEY)) || {}; } catch (e) {}
+      const items = list(saved.items).filter(g => g.id)
+        .map(g => ({ id: String(g.id), name: String(g.name || ''), lost: Boolean(g.lost) }));
+      return {
+        items,
+        active: items.some(g => g.id === saved.active) ? saved.active : null,
+        nick: String(saved.nick || ''),
+        email: String(saved.email || '')
+      };
     }
 
     function saveGroups() {
-      try { localStorage.setItem(GROUPS_KEY, JSON.stringify(groups)); } catch (e) { console.error('Grup listesi kaydedilemedi', e); }
+      try { localStorage.setItem(GROUPS_KEY, JSON.stringify(groups)); } catch (e) { console.error('Oda listesi kaydedilemedi', e); }
+    }
+
+    function rememberGroup(id, name) {
+      groups.items = [...groups.items.filter(g => g.id !== id), { id, name, lost: false }];
+    }
+
+    function removeGroup(id) {
+      groups.items = groups.items.filter(g => g.id !== id);
+      openBook(null);
+    }
+
+    // Yetkiler: kurucu > admin > ortak. Aynı kuralları sunucuda firestore.rules uygular; tek fark, sıfırlama ve
+    // yedekten yüklemenin yalnızca kurucuya açık olmasıdır (sunucu bunu tek tek silmekten ayırt edemez).
+    const ROLE_RANK = { member: 1, admin: 2, owner: 3 };
+    const hasRole = (role) => !groups.active || (Boolean(groupInfo) && ROLE_RANK[groupInfo.me.role] >= ROLE_RANK[role]);
+    const canEdit = (record) => hasRole('admin') || (Boolean(groupInfo) && record.createdBy === groupInfo.uid);
+    const mayApply = (changes) => changes.every(({ before, after }) => [before, after].filter(Boolean).every(canEdit));
+    const isUsed = (personId) => state.payments.some(pay => pay.fromId === personId || pay.toId === personId)
+      || state.expenses.some(exp => exp.consumerIds.includes(personId) || exp.payers.some(p => p.id === personId));
+    // Ortak, yanlış yazdığı kişiyi hiçbir kayıtta geçmiyorsa silebilir.
+    const canRemovePerson = (person) => hasRole('admin') || (canEdit(person) && !isUsed(person.id));
+
+    // Yeni kayda eklenecek alan.
+    const author = () => (groups.active && groupInfo ? { createdBy: groupInfo.uid } : {});
+
+    // Bu üyenin hesaplaşmadaki kişisi; yoksa boş.
+    function myPersonId() {
+      const id = groupInfo ? groupInfo.me.personId : '';
+      return state.people.some(p => p.id === id) ? id : '';
     }
 
     function writeToGroup(changes) {
       GroupSync.write(groups.active, changes.map(({ col, id, before, after }) => ({ col, id, value: after, previous: before })))
         .catch(err => {
-          console.error('Gruba yazma hatası:', err);
+          console.error('Odaya yazma hatası:', err);
           showToast(I18N.book.writeFailed, '⚠️');
         });
       return true;
@@ -2096,30 +2379,34 @@
 
     function renderBook() {
       const B = I18N.book;
+      const { active } = groups;
+      const ready = !active || Boolean(groupInfo);
+      const lost = Boolean(active) && groupStatus === 'denied';
       $('bookName').hidden = groups.items.length > 0;
       $('bookName').textContent = B.personal;
       $('bookSelect').hidden = groups.items.length === 0;
       $('bookSelect').innerHTML = `<option value="">${escapeHtml(B.personal)}</option>` +
         groups.items.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join('');
-      $('bookSelect').value = groups.active || '';
-      $('btnShare').hidden = Boolean(groups.active);
-      $('btnJoin').hidden = Boolean(groups.active);
-      $('btnInvite').hidden = !groups.active;
+      $('bookSelect').value = active || '';
+      $('btnRoom').hidden = !active || lost;
+      $('btnRoom').disabled = !ready;
+      $('btnForget').hidden = !lost;
+      $('btnNewRoom').classList.toggle('btn-primary', !active);
+      $('claimBar').hidden = !active || !ready || groupInfo.hasOwner;
 
-      const text = groups.active ? {
+      const text = active ? {
         loading: B.statusLoading, live: B.statusLive, sending: B.statusSending,
         offline: B.statusOffline, denied: B.statusDenied, failed: B.statusFailed
       }[groupStatus] : B.statusPersonal;
-      const devices = groupInfo ? ` \u2022 ${t(B.devices, { count: groupInfo.memberCount })}` : '';
-      const status = `${text}${devices}`;
+      const count = groupInfo ? ` \u2022 ${t(B.memberCount, { count: groupInfo.members.length })}` : '';
+      const status = `${text}${count}`;
       // Ekran okuyucu, metin değişmedikçe yeniden okumasın.
       if ($('bookStatus').textContent !== status) $('bookStatus').textContent = status;
-      $('bookStatus').dataset.status = groups.active ? groupStatus : 'personal';
+      $('bookStatus').dataset.status = active ? groupStatus : 'personal';
 
-      const ready = !groups.active || Boolean(groupInfo);
       $('records').inert = !ready;
-      $('btnClearAll').disabled = !ready;
-      $('btnInvite').disabled = !ready && groupStatus === 'loading';
+      $('btnClearAll').hidden = !hasRole('owner');
+      if ($('roomModal').open && groupInfo) renderRoomModal();
     }
 
     // id boşsa bu cihazdaki kayıtlar açılır.
@@ -2130,11 +2417,12 @@
       saveGroups();
       clearHistory();
       groupInfo = null;
+      promptedMe = false;
       expenseFilter.reset();
       paymentFilter.reset();
 
       if (!id) {
-        loadState();
+        state = readPersonal();
       } else {
         state = emptyState();
         groupStatus = 'loading';
@@ -2144,30 +2432,35 @@
       render();
     }
 
-    function onGroupChange({ name, invite, memberCount, data, status }) {
-      groupInfo = { invite, memberCount };
+    function onGroupChange({ data, status, ...info }) {
+      const before = canonical([state, groupInfo]);
+      groupInfo = { ...info, me: info.members.find(m => m.uid === info.uid) };
       groupStatus = status;
       const item = groups.items.find(g => g.id === groups.active);
-      if (item.name !== name) {
-        item.name = name;
+      if (item.name !== info.name || item.lost) {
+        Object.assign(item, { name: info.name, lost: false });
         saveGroups();
       }
-      const next = normalizeState(data);
-      const changed = canonical(next) !== canonical(state);
-      state = next;
+      state = normalizeState(data);
       renderBook();
-      if (changed) {
+      if (canonical([state, groupInfo]) !== before) {
         render();
         if ($('paymentModal').open) updatePaymentHint();
       }
+      promptMe();
     }
 
     function onGroupError(err) {
-      console.error('Grup dinleme hatası:', err);
+      console.error('Oda dinleme hatası:', err);
       groupInfo = null;
       groupStatus = err.code === 'permission-denied' ? 'denied' : 'failed';
+      if (groupStatus === 'denied') {
+        groups.items.find(g => g.id === groups.active).lost = true;
+        saveGroups();
+      }
       state = emptyState();
       clearHistory();
+      ['roomModal', 'meModal', 'editModal', 'paymentModal', 'confirmDialog'].forEach(id => $(id).close());
       renderBook();
       render();
     }
@@ -2180,7 +2473,8 @@
     }
 
     // Sunucu yanıtını bekleyen pencere işlemi: düğmeyi kilitler, hatayı pencerede gösterir.
-    async function runInDialog(form, errorEl, deniedText, action) {
+    // texts: hata koduna göre metin ya da hatadan metin üreten işlev.
+    async function runInDialog(form, errorEl, texts, action) {
       const button = form.querySelector('[type="submit"]');
       const label = button.textContent;
       button.disabled = true;
@@ -2190,8 +2484,9 @@
         await action();
         form.closest('dialog').close();
       } catch (err) {
-        console.error('Grup işlemi hatası:', err);
-        errorEl.textContent = err.code === 'permission-denied' ? deniedText : I18N.book.connectFailed;
+        console.error('İşlem tamamlanamadı:', err);
+        const text = texts[err.code] || I18N.book.connectFailed;
+        errorEl.textContent = typeof text === 'function' ? text(err) : text;
         errorEl.hidden = false;
       } finally {
         button.disabled = false;
@@ -2199,27 +2494,67 @@
       }
     }
 
+    // Pencere dışındaki (düğmeyle yapılan) oda işlemi. Başarılıysa true döner.
+    async function runRoomAction(action, message, iconText) {
+      try {
+        await action();
+        showToast(message, iconText);
+        return true;
+      } catch (err) {
+        console.error('Oda işlemi hatası:', err);
+        showToast(err.code === 'permission-denied' ? I18N.book.noPermission : I18N.book.connectFailed, '⚠️');
+        return false;
+      }
+    }
+
+    function showFieldError(el, text) {
+      el.textContent = text;
+      el.hidden = false;
+    }
+
     $('bookSelect').addEventListener('change', (e) => openBook(e.target.value));
 
-    $('btnShare').addEventListener('click', () => {
-      const records = [
-        t(I18N.book.peopleCount, { count: state.people.length }),
-        t(I18N.confirm.expenseCount, { count: state.expenses.length }),
-        t(I18N.confirm.paymentCount, { count: state.payments.length })
-      ].join(', ');
-      $('shareNote').textContent = hasRecords() ? t(I18N.book.shareNote, { records }) : I18N.book.shareNoteEmpty;
-      $('shareError').hidden = true;
-      $('shareModal').showModal();
+    $('btnForget').addEventListener('click', () => {
+      GroupSync.forget(groups.active).catch(err => console.error('Oda hesaptan kaldırılamadı', err));
+      removeGroup(groups.active);
     });
 
-    $('shareForm').addEventListener('submit', (e) => {
+    // --- ODA KURMA VE KATILMA ---
+    const personalRecords = () => (groups.active ? readPersonal() : state);
+    const copiesRecords = () => $('newRoomForm').elements.roomStart.value === 'copy';
+
+    function renderNewRoomNote() {
+      const data = personalRecords();
+      const records = [
+        t(I18N.book.peopleCount, { count: data.people.length }),
+        t(I18N.confirm.expenseCount, { count: data.expenses.length }),
+        t(I18N.confirm.paymentCount, { count: data.payments.length })
+      ].join(', ');
+      $('newRoomNote').textContent = copiesRecords() ? t(I18N.book.copyNote, { records }) : I18N.book.emptyNote;
+    }
+
+    $('btnNewRoom').addEventListener('click', () => {
+      const hasPersonal = personalRecords().people.length > 0;
+      $('newRoomForm').elements.roomStart.value = hasPersonal && !groups.active ? 'copy' : 'empty';
+      $('roomStart').hidden = !hasPersonal;
+      $('newRoomNick').value = groups.nick;
+      $('newRoomError').hidden = true;
+      renderNewRoomNote();
+      $('newRoomModal').showModal();
+    });
+
+    $('roomStart').addEventListener('change', renderNewRoomNote);
+
+    $('newRoomForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = $('groupName').value.trim();
-      if (!name) return;
-      runInDialog(e.target, $('shareError'), I18N.book.createDenied, async () => {
-        const id = await GroupSync.create(name, state);
-        groups.items.push({ id, name });
-        $('groupName').value = '';
+      const name = $('roomName').value.trim();
+      const nick = $('newRoomNick').value.trim();
+      if (!name || !nick) return;
+      runInDialog(e.target, $('newRoomError'), { 'permission-denied': I18N.book.createDenied }, async () => {
+        const id = await GroupSync.create(name, nick, copiesRecords() ? personalRecords() : emptyState());
+        groups.nick = nick;
+        rememberGroup(id, name);
+        $('roomName').value = '';
         openBook(id);
         showToast(I18N.book.created, '👥');
       });
@@ -2227,8 +2562,10 @@
 
     function openJoinModal(link = '') {
       $('joinLink').value = link;
+      $('joinNick').value = groups.nick;
       $('joinError').hidden = true;
       if (!$('joinModal').open) $('joinModal').showModal();
+      if (link) $('joinNick').focus();
     }
 
     $('btnJoin').addEventListener('click', () => openJoinModal());
@@ -2236,47 +2573,183 @@
     $('joinForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const invite = parseInvite($('joinLink').value);
+      const nick = $('joinNick').value.trim();
+      if (!nick) return;
       if (!invite) {
-        $('joinError').textContent = I18N.book.badLink;
-        $('joinError').hidden = false;
+        showFieldError($('joinError'), I18N.book.badLink);
         return;
       }
-      runInDialog(e.target, $('joinError'), I18N.book.joinDenied, async () => {
-        await GroupSync.join(invite.id, invite.code);
-        if (!groups.items.some(g => g.id === invite.id)) groups.items.push({ id: invite.id, name: I18N.book.joinTitle });
+      runInDialog(e.target, $('joinError'), { 'permission-denied': I18N.book.joinDenied }, async () => {
+        await GroupSync.join(invite.id, invite.code, nick);
+        groups.nick = nick;
+        rememberGroup(invite.id, '…');
         openBook(invite.id);
         showToast(I18N.book.joined, '👥');
       });
     });
 
-    // Davet bağlantısıyla açılış. Zaten üye olunan grup doğrudan açılır, değilse önce sorulur.
+    // Davet bağlantısıyla açılış. Zaten üye olunan oda doğrudan açılır, değilse önce sorulur.
     function handleInviteLink() {
       const invite = parseInvite(location.hash);
       if (!invite) return;
       const link = location.href;
       history.replaceState(null, '', location.href.split('#')[0]);
-      if (groups.items.some(g => g.id === invite.id)) openBook(invite.id);
+      if (groups.items.some(g => g.id === invite.id && !g.lost)) openBook(invite.id);
       else openJoinModal(link);
     }
 
     window.addEventListener('hashchange', handleInviteLink);
 
-    $('btnInvite').addEventListener('click', () => {
-      // Açılamayan gruptan yalnızca ayrılınabilir.
-      const ready = Boolean(groupInfo);
-      $('inviteLink').value = ready ? inviteUrl() : '';
-      $('btnSendInvite').disabled = !ready;
-      $('btnRenew').disabled = !ready;
+    // --- TAKMA AD VE KİŞİ ---
+    const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
+
+    function openMeModal() {
+      const { me, members } = groupInfo;
+      const nick = me.name || groups.nick;
+      const takenBy = (personId) => members.find(m => m.uid !== me.uid && m.personId === personId);
+      $('meNick').value = nick;
+      $('mePerson').innerHTML = `<option value="" disabled>${escapeHtml(I18N.book.personPrompt)}</option>` +
+        state.people.map(p => {
+          const other = takenBy(p.id);
+          const label = other ? t(I18N.book.personTaken, { name: p.name, nick: other.name || I18N.book.unnamed }) : p.name;
+          return `<option value="${escapeHtml(p.id)}" ${other ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
+        }).join('') +
+        `<option value="new">${escapeHtml(I18N.book.personNew)}</option>` +
+        `<option value="${NO_PERSON}">${escapeHtml(I18N.book.personNone)}</option>`;
+      const namesake = state.people.find(p => sameName(p.name, nick) && !takenBy(p.id));
+      $('mePerson').value = myPersonId() || (me.personId === NO_PERSON ? NO_PERSON
+        : namesake ? namesake.id : state.people.length === 0 ? 'new' : '');
+      $('meError').hidden = true;
+      $('meModal').showModal();
+    }
+
+    // Takma adı ya da kişisi belli olmayan üyeye, oda her açıldığında bir kez sorulur.
+    function promptMe() {
+      if (promptedMe || !groupInfo || groupStatus !== 'live' || document.querySelector('dialog[open]')) return;
+      promptedMe = true;
+      if (!groupInfo.me.name || !groupInfo.me.personId) openMeModal();
+    }
+
+    $('meForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('meNick').value.trim();
+      const choice = $('mePerson').value;
+      if (!name || !choice) return;
+      if (groupInfo.members.some(m => m.uid !== groupInfo.uid && sameName(m.name, name))) {
+        showFieldError($('meError'), I18N.book.nickTaken);
+        return;
+      }
+      if (choice === 'new' && state.people.some(p => sameName(p.name, name))) {
+        showFieldError($('meError'), I18N.book.personExists);
+        return;
+      }
+      const person = choice === 'new' ? { id: generateId(), name, ...author() } : null;
+      runInDialog(e.target, $('meError'), { 'permission-denied': I18N.book.noPermission }, async () => {
+        await GroupSync.updateMember(groups.active, { ...groupInfo.me, name, personId: person ? person.id : choice });
+        groups.nick = name;
+        saveGroups();
+        if (person) {
+          beginChange();
+          state.people.push(person);
+          commit(I18N.book.meSaved, '👤');
+        } else {
+          showToast(I18N.book.meSaved, '👤');
+        }
+      });
+    });
+
+    // --- ÜYELER VE ODA AYARLARI ---
+    const memberName = (member) => member.name || I18N.book.unnamed;
+
+    function memberHtml(member) {
+      const B = I18N.book;
+      const isMe = member.uid === groupInfo.uid;
+      const button = (action, label, cls = '') =>
+        `<button type="button" class="btn btn-sm ${cls}" data-member-action="${action}" data-uid="${escapeHtml(member.uid)}">${escapeHtml(label)}</button>`;
+      const actions = isMe ? [button('me', B.editMe)]
+        : hasRole('owner') ? [
+          member.role === 'admin' ? button('removeAdmin', B.removeAdmin) : button('makeAdmin', B.makeAdmin),
+          button('transfer', B.transfer),
+          button('kick', B.kick, 'btn-danger')
+        ] : [];
+      const person = state.people.find(p => p.id === member.personId);
+      return `
+        <li class="row member">
+          <div class="row-main">
+            <p class="row-title">${escapeHtml(memberName(member))}
+              <span class="tag ${member.role}">${escapeHtml(B.roles[member.role])}</span>
+              ${isMe ? `<span class="tag">${escapeHtml(B.you)}</span>` : ''}
+            </p>
+            <p class="row-meta">${escapeHtml(person ? t(B.memberPerson, { name: person.name }) : B.memberNoPerson)}</p>
+          </div>
+          ${actions.length > 0 ? `<div class="row-actions">${actions.join('')}</div>` : ''}
+        </li>`;
+    }
+
+    let renderedMembers = '';
+
+    function renderRoomModal() {
+      $('roomTitle').textContent = groupInfo.name;
+      const html = groupInfo.members.map(memberHtml).join('');
+      if (html !== renderedMembers) $('memberList').innerHTML = renderedMembers = html; // Değişmediyse odak korunur.
+      $('renameForm').hidden = !hasRole('admin');
+      if (document.activeElement !== $('renameInput')) $('renameInput').value = groupInfo.name;
+      $('inviteLink').value = inviteUrl();
+      $('btnRenew').hidden = !hasRole('admin');
+      $('btnLeave').hidden = hasRole('owner');
+      $('btnDeleteRoom').hidden = !hasRole('owner');
+    }
+
+    $('btnRoom').addEventListener('click', () => {
+      renderRoomModal();
       $('btnSendInvite').innerHTML = `${icon('link')}<span>${escapeHtml(navigator.share ? I18N.book.sendInvite : I18N.book.copyInvite)}</span>`;
-      $('inviteModal').showModal();
+      $('roomModal').showModal();
+    });
+
+    $('memberList').addEventListener('click', async (e) => {
+      const button = e.target.closest('[data-member-action]');
+      const member = button && groupInfo.members.find(m => m.uid === button.dataset.uid);
+      if (!member) return;
+      const B = I18N.book;
+      const room = groups.active;
+      const name = memberName(member);
+
+      switch (button.dataset.memberAction) {
+        case 'me':
+          openMeModal();
+          break;
+        case 'makeAdmin':
+          runRoomAction(() => GroupSync.updateMember(room, { ...member, name, role: 'admin' }), t(B.madeAdmin, { name }), '⭐');
+          break;
+        case 'removeAdmin':
+          runRoomAction(() => GroupSync.updateMember(room, { ...member, name, role: 'member' }), t(B.removedAdmin, { name }), '👤');
+          break;
+        case 'transfer':
+          if (await askConfirm({ title: t(B.transferTitle, { name }), text: B.transferText, okLabel: B.transferOk })) {
+            runRoomAction(() => GroupSync.transfer(room, { ...member, name }), t(B.transferred, { name }), '👑');
+          }
+          break;
+        case 'kick':
+          if (await askConfirm({ title: t(B.kickTitle, { name }), text: B.kickText, okLabel: B.kickOk })) {
+            runRoomAction(() => GroupSync.kick(room, member.uid), t(B.kicked, { name }), '🚪');
+          }
+          break;
+      }
+    });
+
+    $('renameForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('renameInput').value.trim();
+      if (!name || name === groupInfo.name) return;
+      $('renameInput').blur();
+      runRoomAction(() => GroupSync.rename(groups.active, name), I18N.book.renamed, '✏️');
     });
 
     $('btnSendInvite').addEventListener('click', async () => {
       const url = $('inviteLink').value;
       if (navigator.share) {
-        const { name } = groups.items.find(g => g.id === groups.active);
         try {
-          await navigator.share({ text: t(I18N.book.inviteText, { name }), url });
+          await navigator.share({ text: t(I18N.book.inviteText, { name: groupInfo.name }), url });
         } catch (err) { /* Kullanıcı paylaşmaktan vazgeçti. */ }
         return;
       }
@@ -2290,32 +2763,171 @@
 
     $('btnRenew').addEventListener('click', async () => {
       const id = groups.active;
-      $('inviteModal').close();
       if (!await askConfirm({ title: I18N.book.renewTitle, text: I18N.book.renewText, okLabel: I18N.book.renewOk })) return;
-      try {
-        await GroupSync.renewInvite(id);
-        showToast(I18N.book.renewed, '🔗');
-      } catch (err) {
-        showToast(I18N.book.connectFailed, '⚠️');
+      runRoomAction(() => GroupSync.renewInvite(id), I18N.book.renewed, '🔗');
+    });
+
+    // Ayrılırken ve silerken dinleme önce kapanır ki "odadan çıkarıldınız" uyarısı görünmesin.
+    async function exitRoom(action, message, iconText) {
+      const id = groups.active;
+      $('roomModal').close();
+      closeGroup();
+      if (await runRoomAction(() => action(id), message, iconText)) removeGroup(id);
+      else openBook(id);
+    }
+
+    $('btnLeave').addEventListener('click', async () => {
+      if (await askConfirm({ title: I18N.book.leaveTitle, text: I18N.book.leaveText, okLabel: I18N.book.leaveOk })) {
+        exitRoom(GroupSync.leave, I18N.book.left, '👋');
       }
     });
 
-    $('btnLeave').addEventListener('click', async () => {
+    $('btnDeleteRoom').addEventListener('click', async () => {
+      const title = t(I18N.book.deleteTitle, { name: groupInfo.name });
+      if (await askConfirm({ title, text: I18N.book.deleteText, okLabel: I18N.book.deleteOk })) {
+        exitRoom(GroupSync.remove, I18N.book.deleted, '🗑️');
+      }
+    });
+
+    $('btnClaim').addEventListener('click', async () => {
       const id = groups.active;
-      const denied = groupStatus === 'denied';
-      $('inviteModal').close();
-      if (!await askConfirm({ title: I18N.book.leaveTitle, text: I18N.book.leaveText, okLabel: I18N.book.leaveOk })) return;
+      if (!await askConfirm({ title: I18N.book.claimTitle, text: I18N.book.claimText, okLabel: I18N.book.claim })) return;
+      const me = { ...groupInfo.me, name: groupInfo.me.name || groups.nick || I18N.book.roles.owner };
+      runRoomAction(() => GroupSync.claim(id, me), I18N.book.claimed, '👑');
+    });
+
+    // --- HESAP ---
+    const accountMode = () => $('accountForm').elements.accountMode.value;
+    const liveRooms = () => groups.items.filter(g => !g.lost);
+
+    function renderAccount(verified = true) {
+      const A = I18N.account;
+      const isCreate = accountMode() === 'create';
+      $('accountForm').hidden = Boolean(groups.email);
+      $('accountPanel').hidden = !groups.email;
+      $('accountInfo').textContent = t(A.info, { email: groups.email }) + (verified ? '' : A.unverified);
+      $('accountNote').textContent = isCreate ? A.createNote : liveRooms().length > 0 ? A.signInRoomsNote : A.signInNote;
+      $('btnForgot').hidden = isCreate;
+      $('accountPassword').autocomplete = isCreate ? 'new-password' : 'current-password';
+      $('accountForm').querySelector('[type="submit"]').textContent = isCreate ? A.create : A.signIn;
+    }
+
+    // Hesaptaki, başka cihazda açılmış odaları da listeye ekler.
+    async function syncAccountRooms() {
+      if (!groups.email) return;
       try {
-        closeGroup();
-        if (!denied) await GroupSync.leave(id);
+        const missing = (await GroupSync.rooms()).filter(room => !groups.items.some(g => g.id === room.id));
+        if (missing.length === 0) return;
+        missing.forEach(room => rememberGroup(room.id, room.name));
+        saveGroups();
+        renderBook();
       } catch (err) {
-        openBook(id);
-        showToast(I18N.book.connectFailed, '⚠️');
+        console.error('Hesaptaki odalar okunamadı', err);
+      }
+    }
+
+    $('btnAccount').addEventListener('click', async () => {
+      $('accountPassword').value = $('deletePassword').value = '';
+      $('accountError').hidden = $('deleteError').hidden = true;
+      renderAccount();
+      $('accountModal').showModal();
+      if (!groups.email) return;
+      try {
+        const account = await GroupSync.account();
+        if (!account) {
+          groups.email = '';
+          saveGroups();
+        }
+        renderAccount(!account || account.verified);
+      } catch (err) { /* Çevrimdışıyken kayıtlı bilgi gösterilir. */ }
+    });
+
+    $('accountMode').addEventListener('change', () => { $('accountError').hidden = true; renderAccount(); });
+
+    $('accountForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = $('accountEmail').value.trim();
+      const password = $('accountPassword').value;
+      const isCreate = accountMode() === 'create';
+      const { active } = groups;
+      runInDialog(e.target, $('accountError'), I18N.account.errors, async () => {
+        if (isCreate) {
+          await GroupSync.createAccount(email, password, liveRooms());
+          groups.email = email;
+          saveGroups();
+          showToast(I18N.account.created, '🔐');
+          return;
+        }
+        closeGroup(); // Kimlik değişirken eski kimliğin dinlemesi hata vermesin.
+        let rooms;
+        try {
+          rooms = await GroupSync.signIn(email, password, liveRooms());
+        } catch (err) {
+          openBook(active);
+          throw err;
+        }
+        groups.email = email;
+        groups.items = rooms.map(room => ({ ...room, lost: false }));
+        openBook(rooms.some(room => room.id === active) ? active : rooms.length > 0 ? rooms[0].id : null);
+        showToast(I18N.account.signedIn, '🔐');
+      });
+    });
+
+    async function sendPasswordLink(email) {
+      try {
+        await GroupSync.resetPassword(email);
+        showToast(t(I18N.account.resetSent, { email }), '✉️');
+      } catch (err) {
+        console.error('Şifre bağlantısı gönderilemedi', err);
+        showToast(I18N.account.errors[err.code] || I18N.book.connectFailed, '⚠️');
+      }
+    }
+
+    $('btnForgot').addEventListener('click', () => {
+      const email = $('accountEmail').value.trim();
+      if (email) sendPasswordLink(email);
+      else showFieldError($('accountError'), I18N.account.needEmail);
+    });
+    $('btnChangePassword').addEventListener('click', () => sendPasswordLink(groups.email));
+
+    // Hesaptan çıkınca odalar cihazdan kalkar; kişisel kayıtlara dokunulmaz.
+    function resetDevice() {
+      groups = { ...groups, items: [], active: null, email: '' };
+      saveGroups();
+      location.reload();
+    }
+
+    $('btnSignOut').addEventListener('click', async () => {
+      const A = I18N.account;
+      if (!await askConfirm({ title: A.signOutTitle, text: A.signOutText, okLabel: A.signOut })) return;
+      const { active } = groups;
+      $('accountModal').close();
+      closeGroup();
+      try {
+        await GroupSync.signOut();
+      } catch (err) {
+        console.error('Çıkış hatası:', err);
+        openBook(active);
+        showToast(A.signOutFailed, '⚠️');
         return;
       }
-      groups.items = groups.items.filter(g => g.id !== id);
-      openBook(null);
-      showToast(I18N.book.left, '👋');
+      resetDevice();
+    });
+
+    $('deleteAccountForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const { active } = groups;
+      const texts = { ...I18N.account.errors, owner: (err) => t(I18N.account.ownerFirst, { room: err.room }) };
+      runInDialog(e.target, $('deleteError'), texts, async () => {
+        closeGroup();
+        try {
+          await GroupSync.deleteAccount($('deletePassword').value);
+        } catch (err) {
+          openBook(active);
+          throw err;
+        }
+        resetDevice();
+      });
     });
 
     // --- LİSTE DÜĞMELERİ ---
@@ -2364,7 +2976,7 @@
     });
 
     $('btnClearAll').addEventListener('click', async () => {
-      if (state.people.length === 0 && state.expenses.length === 0) return;
+      if (!hasRole('owner') || (state.people.length === 0 && state.expenses.length === 0)) return;
       const ok = await askConfirm({ title: I18N.confirm.resetTitle, text: groups.active ? I18N.confirm.resetGroupText : I18N.confirm.resetText, okLabel: I18N.actions.reset });
       if (!ok) return;
       beginChange();
@@ -2377,6 +2989,7 @@
     refreshDateFields();
     openBook(groups.active);
     handleInviteLink();
+    syncAccountRooms();
     // Tarayıcıdan, yer açmak için bu verileri kendiliğinden silmemesi istenir.
     if (hasRecords() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   </script>

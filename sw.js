@@ -1,6 +1,6 @@
 // Sürüm her yayında artırılmalı: eski önbellek bu sayede temizlenir.
 const CACHE_PREFIX = 'hesap-app-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.1';
+const CACHE_NAME = CACHE_PREFIX + 'v2.2';
 const ASSETS = [
   './index.html',
   './styles.css',

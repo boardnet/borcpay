@@ -362,7 +362,7 @@ footer span {
 /* ---------- Formlar ---------- */
 
 .form { display: grid; gap: .875rem; }
-.form-row { display: grid; gap: .875rem; }
+.stack, .form-row { display: grid; gap: .875rem; }
 .inline-form { display: flex; gap: .5rem; }
 .inline-form .control { flex: 1; min-width: 0; }
 
@@ -472,6 +472,7 @@ input[type='date'].control { -webkit-appearance: none; appearance: none; text-al
   border-radius: .875rem;
   background: var(--input);
 }
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
 .segmented label { position: relative; cursor: pointer; }
 .segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .segmented span {
@@ -537,7 +538,7 @@ input[type='date'].control { -webkit-appearance: none; appearance: none; text-al
 .collapse[open] summary { margin-bottom: 1rem; }
 .collapse[open] summary .icon { transform: rotate(180deg); }
 
-/* ---------- Ortak grup ---------- */
+/* ---------- Ortak oda ---------- */
 
 .book {
   display: flex;
@@ -569,6 +570,37 @@ input[type='date'].control { -webkit-appearance: none; appearance: none; text-al
   .book-actions { width: 100%; }
   .book-actions .btn { flex: 1; padding-inline: .625rem; }
 }
+
+.claim { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; width: 100%; }
+.claim p { flex: 1 1 16rem; color: var(--text); }
+
+.my-status {
+  margin-bottom: 1.25rem;
+  padding: .875rem 1rem;
+  border-radius: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.my-status[data-net='-1'] { color: var(--bad); }
+.my-status[data-net='1'] { color: var(--good); }
+
+.tag {
+  display: inline-block;
+  padding: .125rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--row);
+  color: var(--text-2);
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag.owner { background: var(--accent-tint); border-color: var(--accent-edge); color: var(--accent); }
+.tag.admin { background: var(--good-tint); border-color: var(--good-edge); color: var(--good); }
+.row.member { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.member .row-main { flex: 1 1 10rem; }
+.member .row-title { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.member .row-actions { flex-wrap: wrap; gap: .5rem; }
 
 #records { transition: opacity .15s; }
 #records[inert] { opacity: .5; }
@@ -624,7 +656,7 @@ input[type='date'].control { -webkit-appearance: none; appearance: none; text-al
 .row-meta { font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
 .row-meta b { font-weight: 500; color: var(--text-2); }
 .row-meta .icon { width: .875rem; height: .875rem; vertical-align: -.125rem; margin-right: .125rem; }
-.row-side { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.row-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .row-actions { display: flex; align-items: center; gap: .25rem; }
 .amount { font-weight: 700; font-size: 1.0625rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -703,6 +735,8 @@ dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(5px);
 dialog[open] { animation: rise .18s ease-out; }
 dialog .form { padding: 1.25rem; }
 dialog .panel-head { margin: 0; }
+dialog .panel-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.plain summary { display: flex; align-items: center; min-height: 2.5rem; font-size: .8125rem; font-weight: 600; color: var(--bad); cursor: pointer; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: .625rem; }
 .dialog-actions.split { flex-wrap: wrap; justify-content: space-between; }
 #confirmDialog { width: min(26rem, calc(100% - 2rem)); }
@@ -712,12 +746,14 @@ dialog .panel-head { margin: 0; }
 
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  inset: auto auto max(1.25rem, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  color: var(--text);
   z-index: 20;
   display: flex;
   align-items: center;
   gap: .5rem;
+  overflow: hidden;
   width: max-content;
   max-width: calc(100% - 2rem);
   padding: .75rem 1rem;

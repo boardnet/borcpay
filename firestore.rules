@@ -1,80 +1,143 @@
 rules_version = '2';
 
 // BorcPay güvenlik kuralları. Firebase konsolunda Firestore > Rules bölümüne yapıştırılır.
-// Bir grubu yalnızca üyeleri okuyup yazabilir. Üye olmak için davet bağlantısındaki kod gerekir.
+//
+// Roller: kurucu (owner alanı) > admin > ortak (member). Rol üye kaydında durur, kurucuyu owner belirler.
+// Bir odayı yalnızca üyeleri okuyup yazabilir. Üye olmak için davet bağlantısındaki kod gerekir.
 service cloud.firestore {
   match /databases/{database}/documents {
     function uid() { return request.auth.uid; }
+    function next() { return request.resource.data; }
     function isText(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
 
+    function isMember(room) { return request.auth != null && uid() in room.members; }
+    function isOwner(room) { return isMember(room) && room.get('owner', '') == uid(); }
+    // v2.1 odalarında üye kaydı yalnızca `true` idi; bunlar ortak sayılır.
+    function roleOf(room) { return room.members[uid()] is map ? room.members[uid()].role : 'member'; }
+    function isAdmin(room) { return isOwner(room) || (isMember(room) && roleOf(room) == 'admin'); }
+
+    // Hesabı olanların oda listesi; başka cihazdan girince odalar buradan bulunur.
+    match /users/{userId} {
+      allow read, delete: if request.auth != null && uid() == userId;
+      allow create, update: if request.auth != null && uid() == userId
+        && next().keys().hasOnly(['rooms'])
+        && next().rooms is map && next().rooms.size() <= 200;
+    }
+
     match /groups/{groupId} {
-      function isMember(group) { return request.auth != null && uid() in group.members; }
-
-      function validGroup(group) {
-        return group.keys().hasOnly(['name', 'invite', 'members', 'lastJoin', 'createdAt'])
-          && isText(group.name, 60)
-          && group.invite is string && group.invite.size() >= 20 && group.invite.size() <= 64
-          && group.members is map && group.members.size() <= 200;
+      function validGroup() {
+        return next().keys().hasOnly(['name', 'invite', 'owner', 'members', 'lastJoin', 'createdAt'])
+          && isText(next().name, 60)
+          && next().invite is string && next().invite.size() >= 20 && next().invite.size() <= 64
+          && next().members is map && next().members.size() <= 200;
       }
 
-      // Üye listesinde herkes yalnızca kendini ekleyip çıkarabilir.
-      function changesOnlyOwnMembership() {
-        return request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid()]);
+      function validMe(role) {
+        let me = next().members[uid()];
+        return me.keys().hasOnly(['name', 'role', 'personId'])
+          && isText(me.name, 40)
+          && me.role == role
+          && me.personId is string && me.personId.size() <= 200;
       }
 
-      function joinsWithInvite() {
-        return request.resource.data.lastJoin == resource.data.invite
-          && uid() in request.resource.data.members
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'lastJoin']);
+      function changesOnly(fields) { return next().diff(resource.data).affectedKeys().hasOnly(fields); }
+      function changesOnlyMe() {
+        return next().members.diff(resource.data.members).affectedKeys().hasOnly([uid()]);
+      }
+
+      // Takma ad ve kişi bağlantısı. Kimse kendi rolünü değiştiremez.
+      function editsMe() {
+        return isMember(resource.data) && changesOnly(['members']) && changesOnlyMe() && validMe(roleOf(resource.data));
+      }
+      function joins() {
+        return !isMember(resource.data) && changesOnly(['members', 'lastJoin']) && changesOnlyMe()
+          && next().lastJoin == resource.data.invite && validMe('member');
+      }
+      // Kurucu, kuruculuğu devretmeden ayrılamaz.
+      function leaves() {
+        return isMember(resource.data) && !isOwner(resource.data)
+          && changesOnly(['members']) && changesOnlyMe() && !(uid() in next().members);
+      }
+      function managesRoom() {
+        return isAdmin(resource.data) && changesOnly(['name', 'invite']);
+      }
+      // Rol verme, üye çıkarma ve kuruculuğu devretme. Davetsiz üye eklenemez.
+      function managesMembers() {
+        return isOwner(resource.data) && changesOnly(['members', 'invite', 'owner'])
+          && next().members.diff(resource.data.members).addedKeys().size() == 0
+          && uid() in next().members && next().owner in next().members;
+      }
+      // v2.1 odalarının kurucusu kayıtlı değildir; ilk isteyen üye üstlenir.
+      function claimsRoom() {
+        return isMember(resource.data) && !('owner' in resource.data)
+          && changesOnly(['owner', 'members']) && changesOnlyMe()
+          && next().owner == uid() && validMe('admin');
       }
 
       allow get: if isMember(resource.data);
-      allow create: if request.auth != null
-        && validGroup(request.resource.data)
-        && request.resource.data.members.keys().hasOnly([uid()]);
-      allow update: if request.auth != null
-        && validGroup(request.resource.data)
-        && changesOnlyOwnMembership()
-        && (isMember(resource.data) || joinsWithInvite());
+      allow create: if request.auth != null && validGroup()
+        && next().members.keys().hasOnly([uid()]) && next().owner == uid() && validMe('admin');
+      allow update: if request.auth != null && validGroup()
+        && (editsMe() || joins() || leaves() || managesRoom() || managesMembers() || claimsRoom());
+      allow delete: if isOwner(resource.data);
 
-      function groupMember() {
-        return request.auth != null
-          && uid() in get(/databases/$(database)/documents/groups/$(groupId)).data.members;
+      function room() { return get(/databases/$(database)/documents/groups/$(groupId)).data; }
+
+      // Ortak yalnızca kendi eklediği kaydı değiştirebilir ve başkası adına kayıt giremez.
+      function mayCreate() {
+        return isMember(room()) && (next().get('createdBy', '') == uid() || isAdmin(room()));
       }
+      function mayDelete() {
+        return isMember(room()) && (resource.data.get('createdBy', '') == uid() || isAdmin(room()));
+      }
+      function mayUpdate() { return mayDelete() && mayCreate(); }
 
-      function validRecord(data) {
-        return data.amount is number && data.amount >= 0 && data.amount <= 1000000000
-          && (data.date == null || (data.date is string && data.date.size() == 10))
-          && (data.createdAt == null || (data.createdAt is string && data.createdAt.size() <= 40));
+      function validAuthor() {
+        return !('createdBy' in next()) || isText(next().createdBy, 128);
+      }
+      function validRecord() {
+        return validAuthor()
+          && next().amount is number && next().amount >= 0 && next().amount <= 1000000000
+          && (next().date == null || (next().date is string && next().date.size() == 10))
+          && (next().createdAt == null || (next().createdAt is string && next().createdAt.size() <= 40));
       }
 
       match /people/{id} {
-        allow read, delete: if groupMember();
-        allow create, update: if groupMember()
-          && request.resource.data.keys().hasOnly(['name', 'deleted'])
-          && isText(request.resource.data.name, 200)
-          && request.resource.data.deleted is bool;
+        function valid() {
+          return next().keys().hasOnly(['name', 'deleted', 'createdBy']) && validAuthor()
+            && isText(next().name, 200) && next().deleted is bool;
+        }
+        allow read: if isMember(room());
+        allow delete: if mayDelete();
+        allow create: if mayCreate() && valid();
+        allow update: if mayUpdate() && valid();
       }
 
       match /expenses/{id} {
-        allow read, delete: if groupMember();
-        allow create, update: if groupMember()
-          && request.resource.data.keys().hasOnly(['title', 'amount', 'payers', 'splitMode', 'consumerIds', 'shares', 'date', 'createdAt'])
-          && validRecord(request.resource.data)
-          && request.resource.data.title is string && request.resource.data.title.size() <= 1000
-          && request.resource.data.payers is list && request.resource.data.payers.size() <= 200
-          && request.resource.data.consumerIds is list && request.resource.data.consumerIds.size() <= 200
-          && request.resource.data.shares is map && request.resource.data.shares.size() <= 200
-          && request.resource.data.splitMode in ['equal', 'amount', 'share'];
+        function valid() {
+          return next().keys().hasOnly(['title', 'amount', 'payers', 'splitMode', 'consumerIds', 'shares', 'date', 'createdAt', 'createdBy'])
+            && validRecord()
+            && next().title is string && next().title.size() <= 1000
+            && next().payers is list && next().payers.size() <= 200
+            && next().consumerIds is list && next().consumerIds.size() <= 200
+            && next().shares is map && next().shares.size() <= 200
+            && next().splitMode in ['equal', 'amount', 'share'];
+        }
+        allow read: if isMember(room());
+        allow delete: if mayDelete();
+        allow create: if mayCreate() && valid();
+        allow update: if mayUpdate() && valid();
       }
 
       match /payments/{id} {
-        allow read, delete: if groupMember();
-        allow create, update: if groupMember()
-          && request.resource.data.keys().hasOnly(['fromId', 'toId', 'amount', 'date', 'createdAt'])
-          && validRecord(request.resource.data)
-          && isText(request.resource.data.fromId, 200)
-          && isText(request.resource.data.toId, 200);
+        function valid() {
+          return next().keys().hasOnly(['fromId', 'toId', 'amount', 'date', 'createdAt', 'createdBy'])
+            && validRecord() && isText(next().fromId, 200) && isText(next().toId, 200);
+        }
+        allow read: if isMember(room());
+        allow delete: if mayDelete();
+        allow create: if mayCreate() && valid();
+        allow update: if mayUpdate() && valid();
       }
     }
   }
