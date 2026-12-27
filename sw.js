@@ -1,15 +1,17 @@
 // Sürüm her yayında artırılmalı: eski önbellek bu sayede temizlenir.
 const CACHE_PREFIX = 'hesap-app-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.2';
+const CACHE_NAME = CACHE_PREFIX + 'v2.3';
 const ASSETS = [
   './index.html',
   './styles.css',
   './sync.js',
   './manifest.json',
-  './logo.png',
-  './vendor/firebase.js',
+  './icon-192.png',
+  './vendor/firebase.js?v=13.5.1',
+  './vendor/qrcode.js',
   './vendor/jspdf.umd.min.js',
   './vendor/jspdf.plugin.autotable.min.js',
+  './vendor/inter-turkish-wght-normal.woff2',
   './vendor/inter-latin-wght-normal.woff2',
   './vendor/inter-latin-ext-wght-normal.woff2'
 ];
@@ -29,19 +31,27 @@ self.addEventListener('activate', (e) => {
       .then((keys) => Promise.all(
         keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key))
       ))
+      // Sayfa isteği, bu betiğin uyanması beklenmeden gönderilir.
+      .then(() => self.registration.navigationPreload && self.registration.navigationPreload.enable())
       .then(() => self.clients.claim())
   );
 });
 
-// Önce ağ, bağlantı yoksa önbellek: yeni sürüm yayınlandığında kullanıcı eskisinde takılı kalmaz.
+// Sayfa, stil ve uygulama kodu: önce ağ, bağlantı yoksa önbellek. Yeni sürüm yayınlandığında kullanıcı eskisinde takılı kalmaz.
+// vendor/: önce önbellek. Bu dosyalar büyüktür ve içerikleri değişirse adresleri de (?v=) değişir.
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (request.url.endsWith('?kontrol')) return; // Yeni sürüm yoklaması (index.html) çevrimdışı kopyaya yazılmaz.
 
   e.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    if (request.url.includes('/vendor/')) {
+      const stored = await cache.match(request);
+      if (stored) return stored;
+    }
     try {
-      const response = await fetch(request);
+      const response = (await e.preloadResponse) || await fetch(request);
       if (response.ok) e.waitUntil(cache.put(request, response.clone()));
       return response;
     } catch (err) {
