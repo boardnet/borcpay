@@ -2,12 +2,31 @@
 //
 // Yapı:  groups/{oda}                        ad, davet kodu, kurucu (owner), üyeler
 //        groups/{oda}/people|expenses|payments/{kayıt}
+//        groups/{oda}/periods/{dönem}        kapatılmış dönemin kayıtlarının kopyası
 //        users/{kullanıcı}                   hesabı olanların oda listesi
 // Her kayıt ayrı belgedir: iki kişi aynı anda giriş yapınca birbirini ezmez.
+// Kayıt belgesinde arayüzün gördüğü alanlara ek olarak şunlar durur: `deleted` (silinen kayıt yalnızca işaretlenir),
+// `history` ([{ by, at, type, value }], sona eklenen değişiklik izleri) ve `updatedAt` (sunucu saati).
 // Üye kaydı: { name, role: 'admin' | 'member', personId }. Yetkileri firestore.rules uygular.
 //
 // vendor/firebase.js, firebase 13.x paketinden esbuild ile (--format=iife --global-name=firebaseSdk) üretilir ve
 // yalnızca aşağıda `sdk.` ile kullanılan işlevleri içerir. Oda ve hesap kullanmayanlarda hiç çalıştırılmaz.
+
+// Ağır dosyalar sayfayla birlikte değil, ilk gerektiğinde yüklenir (index.html PDF ve karekod için de kullanır).
+const scriptLoads = new Map();
+function loadScript(src) {
+  if (!scriptLoads.has(src)) {
+    scriptLoads.set(src, new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); scriptLoads.delete(src); reject(new Error(`${src} yüklenemedi`)); };
+      document.head.append(script);
+    }));
+  }
+  return scriptLoads.get(src);
+}
+
 const GroupSync = (() => {
   // Bu ayarlar gizli değildir; verileri güvenlik kuralları korur.
   const CONFIG = {
@@ -18,22 +37,15 @@ const GroupSync = (() => {
     messagingSenderId: '369823140779',
     appId: '1:369823140779:web:a7559f5ca5deb8233ae0ee'
   };
+  // Dosya yeniden üretilince ?v= değişmeli; aynı adres sw.js içinde de geçer.
+  const FIREBASE_URL = 'vendor/firebase.js?v=13.5.1';
   const COLLECTIONS = ['people', 'expenses', 'payments'];
   const BATCH_SIZE = 100;
   const TIMEOUT_MS = 20000;
 
   let started = null;
+  let opened = null;     // Açık odanın son belgeleri: { id, docs }
   let switching = false; // Bu sekme hesap değiştiriyor.
-
-  function loadSdk() {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'vendor/firebase.js';
-      script.onload = () => resolve(window.firebaseSdk);
-      script.onerror = () => { script.remove(); reject(new Error('firebase.js yüklenemedi')); };
-      document.head.append(script);
-    });
-  }
 
   function connect(app, persistence, settings) {
     const { sdk } = start;
@@ -52,7 +64,8 @@ const GroupSync = (() => {
   function start() {
     if (!started) {
       started = (async () => {
-        const sdk = start.sdk = window.firebaseSdk || await loadSdk();
+        await loadScript(FIREBASE_URL);
+        const sdk = start.sdk = window.firebaseSdk;
         if (!start.app) {
           start.app = connect(sdk.initializeApp(CONFIG), [sdk.indexedDBLocalPersistence, sdk.browserLocalPersistence], {
             localCache: sdk.persistentLocalCache({ tabManager: sdk.persistentMultipleTabManager() })
@@ -88,29 +101,81 @@ const GroupSync = (() => {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  function toDoc(record) {
-    const { id, ...data } = record;
-    return JSON.parse(JSON.stringify(data));
+  // Değişiklik izine de yazılan içerik. Alanlar firestore.rules ile aynı olmalı.
+  const CONTENT = {
+    people: ({ name }) => ({ name }),
+    expenses: ({ title, amount, payers, splitMode, consumerIds, shares, date }) =>
+      ({ title, amount, payers, splitMode, consumerIds, shares, date }),
+    payments: ({ fromId, toId, amount, date, status }) => ({ fromId, toId, amount, date, status: status || '' })
+  };
+  const plain = (value) => JSON.parse(JSON.stringify(value));
+
+  function openedDoc(roomId, col, id) {
+    const snapshot = opened && opened.id === roomId && opened.docs[col];
+    const found = snapshot && snapshot.docs.find(d => d.id === id);
+    return found && found.data();
   }
 
-  const personDoc = ({ name, createdBy }, deleted) => ({ name, deleted, ...(createdBy && { createdBy }) });
+  // Yazılacak alanlar. old: belgenin şimdiki hâli, yeni belgede boştur.
+  function trackedFields({ sdk, uid }, col, content, { type, at, old }) {
+    const traces = [{ by: uid, at, type, value: content }];
+    // v2.3'ten önceki kayıtların geçmişi yoktur; ilk değişiklikte önceki içerik de saklanır.
+    if (old && !old.history) {
+      traces.unshift({ by: old.createdBy || '', at: old.createdAt || '', type: 'add', value: plain(CONTENT[col](old)) });
+    }
+    const { status, ...fields } = content;
+    return {
+      ...fields,
+      ...(status && { status }),
+      history: old ? sdk.arrayUnion(...traces) : traces,
+      updatedAt: sdk.serverTimestamp()
+    };
+  }
+
+  function addChange(app, batch, roomId, at, { col, id, value, previous }) {
+    const ref = app.sdk.doc(app.db, 'groups', roomId, col, id);
+    const old = openedDoc(roomId, col, id);
+    const type = !value ? 'delete' : previous ? 'edit' : old ? 'restore' : 'add';
+    const content = plain(CONTENT[col](value || previous));
+    // Yanıtlanmış ödeme, durumu belirtilmeden değiştirilirse yeniden yanıt bekler.
+    if (col === 'payments' && old && old.status && !content.status) content.status = 'pending';
+    const fields = { ...trackedFields(app, col, content, { type, at, old }), deleted: !value };
+    if (old) {
+      batch.update(ref, fields);
+      return;
+    }
+    const { createdBy, createdAt = null, carry, replaced } = value || previous;
+    batch.set(ref, {
+      ...fields,
+      ...(col !== 'people' && { createdAt }),
+      ...(createdBy && { createdBy }),
+      ...(carry && { carry, replaced })
+    });
+  }
 
   // changes: [{ col, id, value, previous }]. value yoksa kayıt silinir.
-  // Kişi belgesi silinmez, işaretlenir: o sırada çevrimdışı olan bir ortak bu kişiye harcama yazmış olabilir.
-  async function write(groupId, changes) {
-    const { sdk, db } = await start();
+  // Belge silinmez, işaretlenir: geçmişi kalır ve o sırada çevrimdışı olan bir ortağın yazdığı sahipsiz kalmaz.
+  async function write(roomId, changes) {
+    const app = await start();
+    const at = new Date().toISOString();
     const commits = [];
     for (let i = 0; i < changes.length; i += BATCH_SIZE) {
-      const batch = sdk.writeBatch(db);
-      changes.slice(i, i + BATCH_SIZE).forEach(({ col, id, value, previous }) => {
-        const ref = sdk.doc(db, 'groups', groupId, col, id);
-        if (col === 'people') batch.set(ref, personDoc(value || previous, !value));
-        else if (value) batch.set(ref, toDoc(value));
-        else batch.delete(ref);
-      });
+      const batch = app.sdk.writeBatch(app.db);
+      changes.slice(i, i + BATCH_SIZE).forEach(change => addChange(app, batch, roomId, at, change));
       commits.push(batch.commit());
     }
     await Promise.all(commits);
+  }
+
+  // Parayı alan üyenin yanıtı. status: 'confirmed' | 'rejected'.
+  async function answer(roomId, paymentId, status) {
+    const app = await start();
+    const old = openedDoc(roomId, 'payments', paymentId);
+    const { history, updatedAt, status: next } = trackedFields(app, 'payments', plain(CONTENT.payments({ ...old, status })),
+      { type: 'answer', at: new Date().toISOString(), old });
+    await app.sdk.updateDoc(app.sdk.doc(app.db, 'groups', roomId, 'payments', paymentId), {
+      status: next, deleted: Boolean(old.deleted), history, updatedAt
+    });
   }
 
   const roomRef = ({ sdk, db }, roomId) => sdk.doc(db, 'groups', roomId);
@@ -181,7 +246,7 @@ const GroupSync = (() => {
   async function remove(roomId) {
     const app = await withTimeout(start());
     const { sdk, db } = app;
-    for (const col of COLLECTIONS) {
+    for (const col of [...COLLECTIONS, 'periods']) {
       const { docs } = await withTimeout(sdk.getDocs(sdk.collection(roomRef(app, roomId), col)));
       for (let i = 0; i < docs.length; i += BATCH_SIZE) {
         const batch = sdk.writeBatch(db);
@@ -220,18 +285,74 @@ const GroupSync = (() => {
       .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || a.name.localeCompare(b.name, 'tr'));
   }
 
+  // rows: { people|expenses|payments: [belge içeriği + id] }.
   // Silinmiş bir kişiye hâlâ bağlı kayıt varsa kişi listede kalır, böylece hiçbir tutar sessizce kaybolmaz.
-  function assemble(docs) {
-    const rows = (col) => docs[col].docs.map(d => ({ id: d.id, ...d.data() }));
-    const expenses = rows('expenses');
-    const payments = rows('payments');
+  function assemble(rows) {
+    const [expenses, payments] = [rows.expenses, rows.payments].map(list => list.filter(record => !record.deleted));
     const used = new Set();
     expenses.forEach(e => { (e.payers || []).forEach(p => used.add(p && p.id)); (e.consumerIds || []).forEach(id => used.add(id)); });
     payments.forEach(p => used.add(p.fromId).add(p.toId));
-    return { people: rows('people').filter(p => !p.deleted || used.has(p.id)), expenses, payments };
+    return { people: rows.people.filter(p => !p.deleted || used.has(p.id)), expenses, payments };
   }
 
-  // Odayı dinler. onChange({ uid, name, invite, hasOwner, members, data, status }) her değişiklikte çağrılır.
+  // Kapatılan dönemin kayıtları sunucudan tek işlemde silinir, ama o sırada çevrimdışı olan bir cihazın belleğinden
+  // birer birer düşer. Devir kaydı (replaced: { ids, at }) hangilerinin yerine geçtiğini söyler; onlar hemen gizlenir,
+  // yoksa borçlar bir süre iki kez sayılırdı. Kapanıştan sonra yeniden yazılan (yedekten gelen) kayıt gizlenmez.
+  function readRows(snapshots) {
+    const rows = Object.fromEntries(COLLECTIONS.map(col => [col, snapshots[col].docs.map(d => ({ id: d.id, ...d.data() }))]));
+    const carried = rows.expenses.filter(e => e.replaced && e.replaced.at);
+    if (carried.length === 0) return rows;
+    const closedAt = new Map(carried.flatMap(({ replaced }) => replaced.ids.map(id => [id, replaced.at.toMillis()])));
+    const isReplaced = ({ id, updatedAt }) => closedAt.has(id) && updatedAt !== null && !(updatedAt && updatedAt.toMillis() > closedAt.get(id));
+    return { ...rows, expenses: rows.expenses.filter(e => !isReplaced(e)), payments: rows.payments.filter(p => !isReplaced(p)) };
+  }
+
+  // Geçmiş penceresi ve "siz yokken" özeti için: [{ col, id, name, deleted, carry, updatedAt, history }].
+  // updatedAt sunucu saatidir (ms); henüz gönderilmemiş ya da eski kayıtta 0'dır.
+  const trailOf = (rows) => COLLECTIONS.flatMap(col => rows[col].map(({ id, name, deleted, carry, updatedAt, history }) => ({
+    col, id, name, deleted: Boolean(deleted), carry, updatedAt: updatedAt ? updatedAt.toMillis() : 0, history: history || []
+  })));
+
+  // Kapatılmış dönemler, en yenisi üstte: [{ id, name, closedAt, data }].
+  async function periods(roomId) {
+    const app = await withTimeout(start());
+    const { docs } = await withTimeout(app.sdk.getDocs(app.sdk.collection(roomRef(app, roomId), 'periods')));
+    return docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id }))
+      .map(p => ({ ...p, closedAt: p.closedAt.toMillis() }))
+      .sort((a, b) => b.closedAt - a.closedAt);
+  }
+
+  // Dönemi kapatır. build(data), sunucudan okunan son kayıtlardan { archive, carry } üretir ya da hata fırlatır.
+  // Kopyayı yazma, kayıtları silme ve devri ekleme tek işlemdir. Bu sırada biri kayıt değiştirirse baştan okunur;
+  // bağlantı koparsa hiçbir şey değişmez ve sonradan kendiliğinden gönderilmez.
+  async function closePeriod(roomId, periodId, name, build) {
+    const app = await withTimeout(start());
+    const { sdk, db, uid } = app;
+    const room = roomRef(app, roomId);
+    await withTimeout(sdk.waitForPendingWrites(db));
+    await withTimeout(sdk.runTransaction(db, async (transaction) => {
+      const lists = await Promise.all(COLLECTIONS.map(col => sdk.getDocsFromServer(sdk.collection(room, col))));
+      const snapshots = Object.fromEntries(COLLECTIONS.map((col, i) => [col, lists[i]]));
+      await Promise.all(['expenses', 'payments'].map(async col => {
+        const docs = await Promise.all(snapshots[col].docs.map(d => transaction.get(d.ref)));
+        snapshots[col] = { docs: docs.filter(d => d.exists()) };
+      }));
+      const { archive, carry } = build(assemble(readRows(snapshots)));
+      const archived = new Set([...archive.expenses, ...archive.payments].map(record => record.id));
+      transaction.set(sdk.doc(room, 'periods', periodId), {
+        name, data: plain(archive), closedBy: uid, closedAt: sdk.serverTimestamp()
+      });
+      [...snapshots.expenses.docs, ...snapshots.payments.docs]
+        .filter(d => archived.has(d.id) || d.data().deleted)
+        .forEach(d => transaction.delete(d.ref));
+      if (carry) {
+        const replaced = { ids: [...archived], at: sdk.serverTimestamp() };
+        addChange(app, transaction, roomId, new Date().toISOString(), { col: 'expenses', id: carry.id, value: { ...carry, createdBy: uid, replaced } });
+      }
+    }));
+  }
+
+  // Odayı dinler. onChange({ uid, name, invite, hasOwner, members, data, trail, status }) her değişiklikte çağrılır.
   // status: 'live' | 'sending' | 'offline'. Dönen işlev dinlemeyi bırakır.
   function open(groupId, onChange, onError) {
     let closed = false;
@@ -240,6 +361,7 @@ const GroupSync = (() => {
     let remembered = null;
     const docs = {};
     const stops = [];
+    opened = { id: groupId, docs };
 
     const close = () => { closed = true; stops.forEach(stop => stop()); };
     const fail = (error) => { if (!closed) { close(); onError(error); } };
@@ -258,9 +380,10 @@ const GroupSync = (() => {
       const status = parts.some(p => p.metadata.fromCache) ? 'offline'
         : parts.some(p => p.metadata.hasPendingWrites) ? 'sending' : 'live';
       if (room.name !== remembered && status === 'live') remember(app, groupId, remembered = room.name);
+      const rows = readRows(docs);
       onChange({
         uid: app.uid, name: room.name, invite: room.invite, hasOwner: Boolean(room.owner),
-        members: memberList(room), data: assemble(docs), status
+        members: memberList(room), data: assemble(rows), trail: trailOf(rows), status
       });
     }
 
@@ -394,7 +517,8 @@ const GroupSync = (() => {
   }
 
   return {
-    create, join, leave, forget, remove, rename, renewInvite, updateMember, kick, transfer, claim, write, open,
+    create, join, leave, forget, remove, rename, renewInvite, updateMember, kick, transfer, claim, write, answer, open,
+    periods, closePeriod,
     account, rooms, createAccount, signIn, resetPassword, signOut, deleteAccount
   };
 })();

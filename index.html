@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>BorcPay</title>
   <meta name="description" content="Ortak harcamaları bölüşün, kimin kime ne kadar borcu olduğunu görün, ödemeleri kaydedin.">
-  <meta name="theme-color" content="#0c1022">
+  <meta name="theme-color" content="#070414">
   <script>
     // Sayfa çizilmeden önce çalışır, yanlış temanın bir an görünmesini engeller.
     (function () {
@@ -16,22 +16,20 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
+  <script src="sync.js"></script>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="logo.png">
-  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <script src="sync.js"></script>
-  <!-- PDF dökümü için jsPDF ve AutoTable (depoda tutulur, çevrimdışı da çalışır) -->
-  <script defer src="vendor/jspdf.umd.min.js"></script>
-  <script defer src="vendor/jspdf.plugin.autotable.min.js"></script>
   <script>
+    // Çevrimdışı kopya, açılışı yavaşlatmasın diye sayfa yüklendikten sonra hazırlanır.
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
   </script>
 </head>
-<body>
+<body data-tab="ozet">
 
   <svg hidden>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
@@ -49,76 +47,135 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9.5l5-5 5 5M4 20h16"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 8.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8.5M3 4h18v4.5H3zM10 12.5h4"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v2.5M14 20h2.5M20 20h-.5"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.3M6.3 7.3A15.5 15.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.2-1M10 10a3 3 0 0 0 4 4M4 4l16 16"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7l-4-4ZM14 3v4h4M12 11v6M9.5 14.5 12 17l2.5-2.5"/></symbol>
   </svg>
 
-  <div class="backdrop" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="backdrop" aria-hidden="true"></div>
 
   <!-- Metinler I18N'den gelir: data-i18n içerik, data-i18n-placeholder / data-i18n-label ipucu ve erişilebilir ad. -->
-  <header class="topbar wrap">
-    <div class="topbar-inner glass">
+  <header class="topbar glass">
+    <div class="topbar-inner wrap">
       <div class="brand">
-        <img src="logo.png" alt="">
+        <img src="icon-192.png" alt="" width="40" height="40">
         <div>
           <h1 data-i18n="app.name"></h1>
           <p data-i18n="app.version"></p>
         </div>
       </div>
+      <!-- Hangi kayıtların açık olduğu: bu cihazdakiler ya da ortak bir oda -->
+      <section class="book" data-i18n-label="book.label">
+        <strong id="bookName"></strong>
+        <select id="bookSelect" class="control" data-i18n-label="book.label"></select>
+        <p id="bookStatus" class="book-status" role="status"></p>
+      </section>
       <div class="toolbar">
-        <button id="btnUndo" type="button" class="btn" disabled data-i18n-label="actions.undoTitle">
-          <svg class="icon"><use href="#i-undo"/></svg><span data-i18n="actions.undo"></span>
-        </button>
-        <button id="btnRedo" type="button" class="btn" disabled data-i18n-label="actions.redoTitle">
-          <svg class="icon"><use href="#i-redo"/></svg><span data-i18n="actions.redo"></span>
-        </button>
-        <button id="btnClearAll" type="button" class="btn btn-danger" data-i18n-label="actions.resetTitle">
-          <svg class="icon"><use href="#i-reset"/></svg><span data-i18n="actions.reset"></span>
-        </button>
-        <button id="btnTheme" type="button" class="btn">
-          <svg class="icon theme-light"><use href="#i-sun"/></svg>
-          <svg class="icon theme-dark"><use href="#i-moon"/></svg>
-        </button>
+        <button id="btnUndo" type="button" class="btn" disabled data-i18n-label="actions.undoTitle"><svg class="icon"><use href="#i-undo"/></svg></button>
+        <button id="btnHide" type="button" class="btn" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button>
+        <button id="btnHistory" type="button" class="btn wide-only"><svg class="icon"><use href="#i-history"/></svg><span data-i18n="history.button"></span></button>
+        <button id="btnRoom" type="button" class="btn wide-only"><svg class="icon"><use href="#i-users"/></svg><span data-i18n="book.members"></span></button>
+        <button id="btnMenu" type="button" class="btn" aria-haspopup="dialog" data-i18n-label="menu.title"><svg class="icon"><use href="#i-more"/></svg></button>
       </div>
     </div>
   </header>
 
+  <!-- Az kullanılan işlemler. data-open: başka yerdeki düğmenin eşi (renderBook görünürlüğünü eşitler). -->
+  <dialog id="menuModal" class="menu glass" data-i18n-label="menu.title">
+    <button type="button" data-open="btnRoom" class="narrow-only"><svg class="icon"><use href="#i-users"/></svg><span data-i18n="book.members"></span></button>
+    <button type="button" data-open="btnHistory" class="narrow-only"><svg class="icon"><use href="#i-history"/></svg><span data-i18n="history.button"></span></button>
+    <button id="btnNewRoom" type="button"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="book.newRoom"></span></button>
+    <button id="btnJoin" type="button"><svg class="icon"><use href="#i-link"/></svg><span data-i18n="book.join"></span></button>
+    <button id="btnAccount" type="button"><svg class="icon"><use href="#i-user"/></svg><span data-i18n="account.button"></span></button>
+    <hr>
+    <button id="btnRedo" type="button" disabled><svg class="icon"><use href="#i-redo"/></svg><span data-i18n="actions.redo"></span></button>
+    <button id="btnTheme" type="button"><svg class="icon theme-light"><use href="#i-sun"/></svg><svg class="icon theme-dark"><use href="#i-moon"/></svg><span></span></button>
+    <button id="btnClearAll" type="button" class="bad"><svg class="icon"><use href="#i-reset"/></svg><span data-i18n="actions.resetTitle"></span></button>
+  </dialog>
+
+  <!-- data-view: dar ekranda bölümün göründüğü sekme (setTab). Geniş ekranda hepsi birlikte görünür. -->
   <main class="wrap">
-    <!-- Hangi kayıtların açık olduğu: bu cihazdakiler ya da ortak bir oda -->
-    <section class="book glass" data-i18n-label="book.label">
-      <div class="book-info">
-        <strong id="bookName"></strong>
-        <select id="bookSelect" class="control" data-i18n-label="book.label"></select>
-        <p id="bookStatus" class="book-status" role="status"></p>
-      </div>
-      <div class="book-actions">
-        <button id="btnAccount" type="button" class="btn"><svg class="icon"><use href="#i-user"/></svg><span data-i18n="account.button"></span></button>
-        <button id="btnJoin" type="button" class="btn"><svg class="icon"><use href="#i-link"/></svg><span data-i18n="book.join"></span></button>
-        <button id="btnNewRoom" type="button" class="btn"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="book.newRoom"></span></button>
-        <button id="btnRoom" type="button" class="btn btn-primary"><svg class="icon"><use href="#i-users"/></svg><span data-i18n="book.members"></span></button>
-        <button id="btnForget" type="button" class="btn btn-danger" data-i18n="book.forget"></button>
-      </div>
-      <div id="claimBar" class="claim note warn" hidden>
-        <p data-i18n="book.claimNote"></p>
-        <button id="btnClaim" type="button" class="btn btn-sm btn-primary" data-i18n="book.claim"></button>
-      </div>
-    </section>
+    <div id="updateBar" class="notice glass" hidden>
+      <p role="status" id="updateText"></p>
+      <span class="head-tools">
+        <button id="btnUpdateLater" type="button" class="btn btn-sm" data-i18n="update.later"></button>
+        <button id="btnUpdate" type="button" class="btn btn-sm btn-primary" data-i18n="update.reload"></button>
+      </span>
+    </div>
+    <div id="bookNotice" class="notice glass" hidden>
+      <p id="bookNoticeText"></p>
+      <button id="btnForget" type="button" class="btn btn-sm btn-danger" data-i18n="book.forget"></button>
+    </div>
+    <div id="claimBar" class="notice glass" hidden>
+      <p data-i18n="book.claimNote"></p>
+      <button id="btnClaim" type="button" class="btn btn-sm btn-primary" data-i18n="book.claim"></button>
+    </div>
 
     <div id="records">
-    <p id="myStatus" class="my-status glass" hidden></p>
-    <section class="stats">
-      <div class="stat glass"><span data-i18n="stats.totalExpense"></span><strong id="statTotalExpense"></strong></div>
-      <div class="stat glass"><span data-i18n="stats.peopleCount"></span><strong id="statTotalPeople"></strong></div>
-      <div class="stat glass"><span data-i18n="stats.itemCount"></span><strong id="statTotalItems"></strong></div>
+    <div id="newsBar" class="notice glass" data-view="ozet" hidden>
+      <p id="newsText" role="status"></p>
+      <span class="head-tools">
+        <button id="btnNewsShow" type="button" class="btn btn-sm" data-i18n="news.show"></button>
+        <button id="btnNewsOk" type="button" class="btn btn-sm" data-i18n="news.ok"></button>
+      </span>
+    </div>
+    <div id="answerBar" class="notice glass" data-view="ozet" hidden>
+      <p id="answerText" role="status"></p>
+      <button id="btnAnswerShow" type="button" class="btn btn-sm btn-primary" data-i18n="news.show"></button>
+    </div>
+
+    <!-- En önemli bilgi: odada kendi borcunuz ya da alacağınız, yoksa toplam harcama -->
+    <section id="hero" class="hero glass" data-view="ozet" data-i18n-label="hero.label">
+      <div id="myStatus" class="hero-main">
+        <p id="heroLabel" class="hero-label"></p>
+        <strong id="heroAmount" class="hero-amount"></strong>
+        <button id="btnMyDetail" type="button" class="link-btn" data-i18n="ledger.show"></button>
+      </div>
+      <ul id="heroList" class="hero-list"></ul>
+      <p class="hero-stats">
+        <span id="heroTotal"><span data-i18n="stats.totalExpense"></span> <b id="statTotalExpense"></b></span>
+        <span><b id="statTotalPeople"></b> <span data-i18n="stats.people"></span></span>
+        <span><b id="statTotalItems"></b> <span data-i18n="stats.items"></span></span>
+      </p>
     </section>
 
+    <div id="shareBar" class="notice glass" data-view="ozet" hidden>
+      <p data-i18n="book.shareNote"></p>
+      <span class="head-tools">
+        <button type="button" class="btn btn-sm" data-open="btnJoin" data-i18n="book.join"></button>
+        <button type="button" class="btn btn-sm btn-primary" data-open="btnNewRoom" data-i18n="book.newRoom"></button>
+      </span>
+    </div>
+
     <div class="columns">
-      <!-- Sol sütun: kişi ve harcama ekleme -->
-      <div class="column">
-        <section class="panel glass">
+      <!-- Harcama ve kişi ekleme -->
+      <div class="column col-add">
+        <section class="panel glass" data-view="ekle">
+          <div class="panel-head"><h2 data-i18n="expenses.title"></h2></div>
+          <form id="expenseForm" class="form">
+            <div id="draftNote" class="note draft-note" hidden>
+              <span data-i18n="expenses.draftNote"></span>
+              <button id="btnDraftClear" type="button" class="link-btn" data-i18n="actions.clear"></button>
+            </div>
+            <div id="addFields" class="form"></div>
+            <button type="submit" class="btn btn-primary btn-block">
+              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.addExpense"></span>
+            </button>
+          </form>
+        </section>
+
+        <section id="peoplePanel" class="panel glass" data-view="ozet">
           <div class="panel-head">
             <h2 data-i18n="people.title"></h2>
             <span id="badgePeopleCount" class="badge"></span>
@@ -132,21 +189,10 @@
           </form>
           <div id="peopleListContainer" class="chips" style="margin-top: .875rem"></div>
         </section>
-
-        <section class="panel glass">
-          <div class="panel-head"><h2 data-i18n="expenses.title"></h2></div>
-          <form id="expenseForm" class="form">
-            <div id="addFields" class="form"></div>
-            <button type="submit" class="btn btn-primary btn-block">
-              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.addExpense"></span>
-            </button>
-          </form>
-        </section>
       </div>
 
-      <!-- Sağ sütun: harcamalar ve hesaplaşma -->
-      <div class="column">
-        <section class="panel glass">
+      <div class="column col-list">
+        <section class="panel glass" data-view="harcamalar">
           <div class="panel-head">
             <h2 data-i18n="expenses.listTitle"></h2>
             <span class="head-tools">
@@ -154,21 +200,24 @@
               <button id="expenseFilter-toggle" type="button" class="btn btn-sm" aria-controls="expenseFilter-fields"></button>
             </span>
           </div>
+          <div id="periodBar" class="period-bar">
+            <button id="btnArchive" type="button" class="btn btn-sm"><svg class="icon"><use href="#i-archive"/></svg><span data-i18n="period.archive"></span></button>
+            <button id="btnClosePeriod" type="button" class="btn btn-sm"><svg class="icon"><use href="#i-check"/></svg><span data-i18n="period.close"></span></button>
+          </div>
           <div id="expenseFilter"></div>
           <ul id="expensesList" class="list scroll-list"></ul>
         </section>
+      </div>
 
-        <section class="panel glass">
+      <!-- Hesaplaşma ve ödemeler -->
+      <div class="column col-settle">
+        <section id="balancesPanel" class="panel glass" data-view="ozet">
           <div class="panel-head">
             <div>
               <h2 data-i18n="settlement.title"></h2>
               <p data-i18n="settlement.subtitle"></p>
             </div>
-            <button id="btnAddPayment" type="button" class="btn btn-sm">
-              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.addPayment"></span>
-            </button>
           </div>
-
           <h3 class="sr-only" data-i18n="settlement.tableTitle"></h3>
           <table class="balances">
             <thead>
@@ -182,7 +231,23 @@
             </thead>
             <tbody id="balancesTableBody"></tbody>
           </table>
+        </section>
 
+        <section id="recentPanel" class="panel glass narrow-only" data-view="ozet">
+          <div class="panel-head">
+            <h2 data-i18n="recent.title"></h2>
+            <button type="button" class="link-btn" data-tab-to="harcamalar" data-i18n="recent.all"></button>
+          </div>
+          <ul id="recentList" class="list"></ul>
+        </section>
+
+        <section class="panel glass" data-view="odemeler">
+          <div class="panel-head">
+            <h2 data-i18n="payments.title"></h2>
+            <button id="btnAddPayment" type="button" class="btn btn-sm">
+              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.addPayment"></span>
+            </button>
+          </div>
           <div class="sub">
             <h3 data-i18n="settlement.transfersTitle"></h3>
             <ul id="settlementsContainer" class="list"></ul>
@@ -203,7 +268,7 @@
       </div>
     </div>
 
-    <details class="panel glass collapse">
+    <details class="panel glass collapse" data-view="ozet">
       <summary>
         <h2 data-i18n="backup.title"></h2>
         <span id="lastBackup"></span>
@@ -219,7 +284,14 @@
     </div>
   </main>
 
-  <footer><span class="glass" data-i18n="app.footer"></span></footer>
+  <nav class="tabs glass narrow-only" data-i18n-label="tabs.label">
+    <button type="button" data-tab-to="ozet" aria-current="page"><svg class="icon"><use href="#i-home"/></svg><span data-i18n="tabs.summary"></span></button>
+    <button type="button" data-tab-to="harcamalar"><svg class="icon"><use href="#i-list"/></svg><span data-i18n="tabs.expenses"></span></button>
+    <button type="button" data-tab-to="ekle" class="tab-add"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="tabs.add"></span></button>
+    <button type="button" data-tab-to="odemeler"><svg class="icon"><use href="#i-swap"/></svg><span data-i18n="tabs.payments"></span><i id="tabDot" hidden></i></button>
+  </nav>
+
+  <footer data-view="ozet"><span data-i18n="app.footer"></span></footer>
 
   <!-- Harcama alanları: ekleme formu ve düzenleme penceresi aynı şablonu kullanır (createExpenseFields). -->
   <template id="expenseFieldsTemplate">
@@ -451,12 +523,62 @@
         <input id="inviteLink" class="control" type="text" readonly>
       </div>
       <button id="btnSendInvite" type="button" class="btn btn-primary btn-block"></button>
+      <button id="btnQr" type="button" class="btn btn-block" aria-controls="qrBox" aria-expanded="false"><svg class="icon"><use href="#i-qr"/></svg><span></span></button>
+      <div id="qrBox" class="qr" hidden>
+        <div id="qrImage" role="img" data-i18n-label="book.qrLabel"></div>
+        <p class="note" data-i18n="book.qrNote"></p>
+      </div>
       <p class="note" data-i18n="book.inviteNote"></p>
       <div class="dialog-actions split">
         <button id="btnRenew" type="button" class="btn" data-i18n="book.renew"></button>
         <button id="btnLeave" type="button" class="btn btn-danger" data-i18n="book.leave"></button>
         <button id="btnDeleteRoom" type="button" class="btn btn-danger" data-i18n="book.deleteRoom"></button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Değişiklik geçmişi -->
+  <dialog id="historyModal" class="glass" aria-labelledby="historyTitle">
+    <div class="form">
+      <div class="panel-head">
+        <h2 id="historyTitle" data-i18n="history.title"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <ul id="historyList" class="list" data-i18n-group="history.title"></ul>
+      <button id="btnHistoryMore" type="button" class="btn btn-block" data-i18n="history.more"></button>
+      <p class="note" data-i18n="history.note"></p>
+    </div>
+  </dialog>
+
+  <!-- Dönem kapatma -->
+  <dialog id="periodModal" class="glass" aria-labelledby="periodTitle">
+    <form id="periodForm" class="form">
+      <div class="panel-head">
+        <h2 id="periodTitle" data-i18n="period.close"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="field">
+        <label for="periodName" data-i18n="period.nameLabel"></label>
+        <input id="periodName" class="control" type="text" required maxlength="60" autocomplete="off">
+      </div>
+      <div id="periodSummary" class="note stack"></div>
+      <p class="note warn" data-i18n="period.warning"></p>
+      <p id="periodError" class="note bad" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog data-i18n="actions.cancel"></button>
+        <button id="btnPeriodOk" type="submit" class="btn btn-primary" data-i18n="period.closeOk"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Kapatılmış dönemler -->
+  <dialog id="archiveModal" class="glass" aria-labelledby="archiveTitle">
+    <div class="form">
+      <div class="panel-head">
+        <h2 id="archiveTitle" data-i18n="period.archive"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="archiveList" class="stack"></div>
     </div>
   </dialog>
 
@@ -509,6 +631,19 @@
     </div>
   </dialog>
 
+  <!-- Bir kişinin net durumunun hangi kayıtlardan oluştuğu -->
+  <dialog id="ledgerModal" class="glass" aria-labelledby="ledgerTitle">
+    <div class="form">
+      <div class="panel-head">
+        <h2 id="ledgerTitle"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="ledgerNet" class="ledger-net"></div>
+      <p class="help" data-i18n="ledger.note"></p>
+      <ul id="ledgerList" class="list"></ul>
+    </div>
+  </dialog>
+
   <!-- Onay penceresi -->
   <dialog id="confirmDialog" class="glass" aria-labelledby="confirmTitle" aria-describedby="confirmText">
     <form method="dialog" class="form">
@@ -530,8 +665,8 @@
       app: {
         title: "BorcPay",
         name: "BorcPay",
-        version: "v2.2 • by Scoffi and Furkna",
-        footer: "BorcPay v2.2 • by Scoffi and Furkna. All rights reserved."
+        version: "v2.3 • by Scoffi and Furkna",
+        footer: "BorcPay v2.3 • by Scoffi and Furkna. All rights reserved."
       },
       actions: {
         undo: "Geri Al",
@@ -539,9 +674,11 @@
         redo: "İleri Al",
         redoTitle: "İleri Al (Ctrl+Y)",
         reset: "Sıfırla",
-        resetTitle: "Tüm Listeyi Temizle",
+        resetTitle: "Bütün Kayıtları Sil",
         toLightTheme: "Açık temaya geç",
         toDarkTheme: "Koyu temaya geç",
+        hideMoney: "Tutarları gizle",
+        showMoney: "Tutarları göster",
         add: "Ekle",
         addExpense: "Harcamayı Listeye Ekle",
         addPayment: "Ödeme Ekle",
@@ -572,7 +709,7 @@
         forget: "Listeden Kaldır",
         statusPersonal: "Yalnızca bu cihazda duruyor",
         statusLoading: "Oda yükleniyor…",
-        statusLive: "Canlı, değişiklikler herkeste görünür",
+        statusLive: "Canlı",
         statusSending: "Gönderiliyor…",
         statusOffline: "Çevrimdışı, değişiklikler bağlanınca gönderilir",
         statusDenied: "Bu odadan çıkarıldınız ya da oda silindi.",
@@ -626,6 +763,10 @@
         kickOk: "Çıkar",
         kicked: "{name} çıkarıldı, davet bağlantısı yenilendi.",
         renamed: "Oda adı değişti.",
+        showQr: "Karekodu Göster",
+        hideQr: "Karekodu Gizle",
+        qrLabel: "Davet bağlantısının karekodu",
+        qrNote: "Ortağınız telefonunun kamerasıyla okutup katılır. BorcPay'i ana ekranına eklemiş iPhone kullanıcısı, bağlantıyı uygulamadaki Katıl'a yapıştırmalıdır.",
         inviteNote: "Bağlantıyı alan herkes ortak olarak katılır. Ortaklar kayıt ekler ve yalnızca kendi eklediklerini değiştirir.",
         sendInvite: "Davet Bağlantısını Gönder",
         copyInvite: "Davet Bağlantısını Kopyala",
@@ -659,10 +800,87 @@
         connectFailed: "Bağlantı kurulamadı. İnterneti kontrol edip yeniden deneyin.",
         noPermission: "Bu işlem için yetkiniz yok.",
         writeFailed: "Değişiklik odaya yazılamadı ve geri alındı.",
-        myDebt: "Borcunuz {amount}. Ödenecek: {list}",
-        myCredit: "Alacağınız {amount}. Ödeyecek: {list}",
-        mySettled: "Borcunuz ya da alacağınız yok.",
+        shareNote: "Bu kayıtlar yalnızca bu cihazda. Ortaklarla birlikte girmek için oda kurun ya da davet bağlantısıyla katılın.",
         addedBy: "Ekleyen: {name}"
+      },
+      menu: { title: "Diğer işlemler" },
+      tabs: { label: "Bölümler", summary: "Özet", expenses: "Harcamalar", add: "Ekle", payments: "Ödemeler" },
+      hero: {
+        label: "Durumunuz",
+        debt: "Borcunuz",
+        credit: "Alacağınız",
+        settled: "Borcunuz ya da alacağınız yok",
+        payTo: "{name} kişisine",
+        payFrom: "{name} ödeyecek"
+      },
+      recent: { title: "Son Hareketler", all: "Tümünü Gör" },
+      ledger: {
+        show: "Dökümü Gör",
+        open: "{name}: dökümü gör",
+        title: "{name}: Döküm",
+        note: "Artı tutarlar alacağı, eksi tutarlar borcu büyütür. Hepsinin toplamı net durumu verir.",
+        paid: "{amount} ödedi",
+        share: "payı {amount}",
+        sent: "{name} kişisine ödedi",
+        received: "{name} kişisinden aldı",
+        empty: "Bu kişi henüz bir harcamada ya da ödemede yer almıyor."
+      },
+      update: {
+        ready: "BorcPay güncellendi. Yeni hâlini kullanmak için sayfayı yenileyin.",
+        reload: "Yenile",
+        later: "Sonra"
+      },
+      news: {
+        summary: "Siz yokken: {list}.",
+        added: "{count} kayıt eklendi",
+        changed: "{count} kayıt değişti",
+        deleted: "{count} kayıt silindi",
+        closed: "dönem kapatıldı",
+        tags: { added: "Yeni", changed: "Değişti" },
+        show: "Göster",
+        ok: "Tamam"
+      },
+      history: {
+        button: "Geçmiş",
+        title: "Değişiklik Geçmişi",
+        empty: "Henüz bir değişiklik yok.",
+        more: "Daha Fazla Göster",
+        note: "Odadaki herkes geçmişi görür, kimse değiştiremez. Kapatılan dönemlerin kayıtları Arşiv'e taşınır.",
+        formerMember: "Eski üye",
+        payment: "{from} → {to} ödemesi",
+        closed: "Dönem kapatıldı, kalan borçlar devredildi",
+        types: { add: "{name} eklendi", edit: "{name} değişti", delete: "{name} silindi", restore: "{name} geri getirildi" },
+        answers: { confirmed: "{name} onaylandı", rejected: "{name} alınmadı" },
+        bulk: {
+          add: "{count} kayıt birden eklendi", edit: "{count} kayıt birden değişti",
+          delete: "{count} kayıt birden silindi", restore: "{count} kayıt birden geri getirildi", answer: "{count} ödeme yanıtlandı"
+        },
+        fields: { title: "Ad", amount: "Tutar", date: "Tarih", payers: "Ödeyen", partners: "Ortaklar", route: "Kimden kime" }
+      },
+      period: {
+        archive: "Arşiv",
+        close: "Dönemi Kapat",
+        closeOk: "Kapat",
+        nameLabel: "Dönem adı",
+        archived: "{expenses} harcama ve {payments} ödeme arşive taşınır.",
+        carried: "Kalan borçlar yeni döneme devreder:",
+        settled: "Devredecek borç yok, yeni dönem sıfırdan başlar.",
+        stays: "Onay bekleyen ya da bilgisi eksik {count} kayıt yeni dönemde kalır.",
+        creditors: "Alacaklı: {list}",
+        debtors: "Borçlu: {list}",
+        warning: "Kapatılan dönem geri açılamaz ve değiştirilemez. Üyeler onu Arşiv'den görebilir.",
+        carryTitle: "Önceki dönemden devir",
+        carryPerson: "{name} önceki dönemden devreden borç ya da alacağı olduğu için silinemez.",
+        closed: "{name} kapatıldı.",
+        empty: "Henüz kapatılmış bir dönem yok.",
+        closedAt: "{date} tarihinde kapatıldı • {name}",
+        balances: "Kapanıştaki durum",
+        expenses: "Harcamalar",
+        payments: "Ödemeler",
+        errors: {
+          empty: "Arşive taşınacak bir kayıt yok.",
+          "too-large": "Bu dönemde tek seferde arşivlenemeyecek kadar çok kayıt var."
+        }
       },
       account: {
         button: "Hesap",
@@ -719,9 +937,9 @@
         empty: "Bu filtreye uyan kayıt yok."
       },
       stats: {
-        totalExpense: "Toplam Harcama",
-        peopleCount: "Kişi Sayısı",
-        itemCount: "Harcama Sayısı"
+        totalExpense: "Toplam harcama",
+        people: "kişi",
+        items: "harcama"
       },
       people: {
         title: "Kişiler",
@@ -732,7 +950,8 @@
         defaultName: "Kişi"
       },
       expenses: {
-        title: "Yeni Harcama / Ürün Ekle",
+        title: "Yeni Harcama",
+        draftNote: "Yarım kalan kaydınız geri geldi.",
         itemTitleLabel: "Ürün / Masraf Başlığı",
         itemTitlePlaceholder: "Örn: Market alışverişi, Pizza, İçecekler",
         amountLabel: "Tutar (₺)",
@@ -760,7 +979,7 @@
         payerOf: "{name} ne kadar ödedi?",
         shareOf: "{name} kişisinin payı",
         noPeoplePrompt: "Lütfen önce kişi ekleyin.",
-        listTitle: "Alınan Ürünler & Masraflar",
+        listTitle: "Harcamalar",
         countBadge: "{count} kayıt",
         emptyTitle: "Henüz eklenmiş bir harcama yok.",
         emptySubtitle: "Formdan aldığınız ürünleri ekleyebilirsiniz.",
@@ -774,7 +993,7 @@
       },
       settlement: {
         title: "Hesaplaşma",
-        subtitle: "Ödenenler & Borçlar",
+        subtitle: "Bir ada dokununca dökümü açılır.",
         tableTitle: "Bireysel Durum Tablosu",
         thPerson: "Kişi",
         thPaid: "Ödediği",
@@ -787,12 +1006,19 @@
         statusBalanced: "Dengede",
         statusCreditor: "{amount} alacaklı",
         statusDebtor: "{amount} borçlu",
-        transfersTitle: "Borç Transferleri",
+        transfersTitle: "Kim Kime Ödeyecek",
         transfersEmpty: "Harcama ekleyince kimin kime ne kadar ödeyeceği burada görünür.",
         transfersSettled: "Harika! Kimsenin kimseye borcu kalmadı.",
         willPayText: "ödeyecek"
       },
       payments: {
+        title: "Ödemeler",
+        status: { pending: "Onay bekliyor", confirmed: "Onaylandı", rejected: "Alınmadı" },
+        received: "Aldım",
+        notReceived: "Almadım",
+        waiting: "Onayınızı bekleyen {count} ödeme var.",
+        confirmedToast: "Ödemeyi aldığınızı onayladınız.",
+        rejectedToast: "Ödeme alınmadı olarak işaretlendi, borç geri geldi.",
         addTitle: "Ödeme Ekle",
         editTitle: "Ödemeyi Düzenle",
         fromLabel: "Kim Ödüyor?",
@@ -900,7 +1126,7 @@
         resetSuccess: "Tüm liste temizlendi.",
         saveFailed: "Kayıt tarayıcıya yazılamadı. Sayfayı kapatırsanız değişiklikler kaybolabilir.",
         loadFailed: "Kayıtlı veri okunamadı. Bir kopyası tarayıcıda saklandı.",
-        pdfNotReady: "PDF modülü henüz hazır değil. Lütfen biraz bekleyin.",
+        pdfNotReady: "PDF hazırlanamadı. Bağlantınızı kontrol edip yeniden deneyin.",
         personNotFound: "Kişi bilgisi bulunamadı!",
         pdfDownloaded: "{name} için PDF faturası indirildi!",
         pdfError: "PDF oluşturulurken bir hata oluştu."
@@ -938,8 +1164,8 @@
 
     function applyTheme(theme) {
       document.documentElement.dataset.theme = theme;
-      document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3ebe6' : '#0c1022';
-      setLabel($('btnTheme'), theme === 'light' ? I18N.actions.toDarkTheme : I18N.actions.toLightTheme);
+      document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f5f2ff' : '#070414';
+      $('btnTheme').querySelector('span').textContent = theme === 'light' ? I18N.actions.toDarkTheme : I18N.actions.toLightTheme;
     }
 
     $('btnTheme').addEventListener('click', () => {
@@ -952,6 +1178,46 @@
       let saved = null;
       try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
       if (!saved) applyTheme(e.matches ? 'light' : 'dark');
+    });
+
+    // --- SEKMELER VE MENÜ ---
+    // Sekmeler yalnızca dar ekranda vardır; styles.css aynı sınırı kullanır.
+    const narrowScreen = matchMedia('(max-width: 49.99em)');
+    // Kayıtlar sonradan geldiği için tarayıcının geri getirdiği eski konum yanlış yeri gösterir; hep üstten açılır.
+    history.scrollRestoration = 'manual';
+
+    function setTab(tab) {
+      document.body.dataset.tab = tab;
+      document.querySelectorAll('.tabs [data-tab-to]').forEach(btn => {
+        if (btn.dataset.tabTo === tab) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+      if (narrowScreen.matches) scrollTo(0, 0);
+    }
+
+    $('btnMenu').addEventListener('click', () => $('menuModal').showModal());
+    // Menü, seçilen işlem kendi penceresini açmadan önce kapanır.
+    $('menuModal').addEventListener('click', (e) => { if (e.target.closest('button')) $('menuModal').close(); }, true);
+
+    // --- TUTARLARI GİZLEME ---
+    const HIDE_KEY = 'BORCPAY_HIDE';
+    let moneyHidden = false;
+    try { moneyHidden = localStorage.getItem(HIDE_KEY) === '1'; } catch (e) {}
+
+    // Ekranda gösterilen tutar. Formlar ve PDF, gizlemeden etkilenmeyen formatMoney'i kullanır.
+    const showMoney = (amount) => moneyHidden ? '₺•••' : formatMoney(amount);
+
+    function renderHideButton() {
+      setLabel($('btnHide'), moneyHidden ? I18N.actions.showMoney : I18N.actions.hideMoney);
+      $('btnHide').setAttribute('aria-pressed', String(moneyHidden));
+      $('btnHide').querySelector('use').setAttribute('href', moneyHidden ? '#i-eye-off' : '#i-eye');
+    }
+
+    $('btnHide').addEventListener('click', () => {
+      moneyHidden = !moneyHidden;
+      try { localStorage.setItem(HIDE_KEY, moneyHidden ? '1' : ''); } catch (e) {}
+      renderHideButton();
+      render();
     });
 
     // --- DURUM ---
@@ -1030,7 +1296,7 @@
 
     function replay(source, target, message, icon) {
       if (source.length === 0) return;
-      const changes = invert(source.pop());
+      const changes = resetAnswers(invert(source.pop()));
       if (!mayApply(changes)) {
         updateUndoRedoButtons();
         showToast(I18N.book.noPermission, '⚠️');
@@ -1115,7 +1381,10 @@
 
     const list = (value) => (Array.isArray(value) ? value : []).filter(item => item && typeof item === 'object');
 
+    const PAYMENT_STATUSES = ['pending', 'confirmed', 'rejected'];
+
     // payers: kim ne kadar ödedi. shares: 'amount' yönteminde ₺, 'share' yönteminde oran; 'equal' için boş.
+    // carry: önceki dönemden devirse o dönemin id'si; harcama toplamına girmez, yalnızca borçları taşır.
     function normalizeExpense(raw, known) {
       const record = normalizeRecord(raw);
       // v1.1 kayıtlarında tek ödeyen (payerId) ve yalnızca eşit bölüşüm vardı.
@@ -1131,7 +1400,7 @@
         consumerIds = consumerIds.filter(id => toKurus((raw.shares || {})[id]) > 0);
         consumerIds.forEach(id => { shares[id] = fromKurus(toKurus(raw.shares[id])); });
       }
-      return { ...record, title: String(raw.title || ''), payers, splitMode, consumerIds, shares };
+      return { ...record, title: String(raw.title || ''), payers, splitMode, consumerIds, shares, ...(raw.carry && { carry: String(raw.carry) }) };
     }
 
     function normalizeState(data) {
@@ -1145,7 +1414,7 @@
         expenses: list(data && data.expenses).map(raw => normalizeExpense(raw, known)),
         payments: list(data && data.payments)
           .filter(raw => known.has(raw.fromId) && known.has(raw.toId) && raw.fromId !== raw.toId)
-          .map(raw => ({ ...normalizeRecord(raw), fromId: raw.fromId, toId: raw.toId }))
+          .map(raw => ({ ...normalizeRecord(raw), fromId: raw.fromId, toId: raw.toId, ...(PAYMENT_STATUSES.includes(raw.status) && { status: raw.status }) }))
       };
     }
 
@@ -1167,6 +1436,10 @@
     // --- BİÇİMLENDİRME ---
     const moneyFormat = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 2 });
 
+    // Biçimleyici kurmak pahalıdır; uzun listelerde her satır aynı nesneyi kullanır.
+    const dateFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+    const dateTimeFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
     function formatMoney(amount) {
       return moneyFormat.format(amount || 0);
     }
@@ -1186,7 +1459,11 @@
     function formatDate(dateStr) {
       if (!dateStr) return I18N.expenses.noDate;
       const [y, m, d] = dateStr.split('-').map(Number);
-      return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+      return dateFormat.format(new Date(y, m - 1, d));
+    }
+
+    function formatDateTime(iso) {
+      return dateTimeFormat.format(new Date(iso));
     }
 
     function dateMetaHtml(record) {
@@ -1217,6 +1494,14 @@
 
     const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+    // İçerik son çizimdekiyle aynıysa öğeye dokunulmaz: uzun listeler boşuna yeniden kurulmaz.
+    const drawn = new WeakMap();
+    function setHtml(el, html) {
+      if (drawn.get(el) === html) return;
+      drawn.set(el, html);
+      el.innerHTML = html;
+    }
+
     function escapeHtml(string) {
       if (!string) return '';
       return String(string)
@@ -1227,9 +1512,11 @@
         .replace(/'/g, '&#039;');
     }
 
+    const knownNames = new Map(); // Listeden silinmiş, ama geçmişte ya da arşivde adı geçen kişiler.
+
     function personName(id, fallback = I18N.expenses.unknownPerson) {
       const person = state.people.find(p => p.id === id);
-      return person ? person.name : fallback;
+      return person ? person.name : knownNames.get(id) || fallback;
     }
 
     let toastTimer = null;
@@ -1294,26 +1581,26 @@
     }
 
     // Dönen tüm tutarlar kuruş cinsindendir.
-    function calculateSettlement(ignoredPaymentId = null) {
+    function calculateSettlement(ignoredPaymentId = null, data = state) {
       const totals = {};
-      state.people.forEach(p => {
+      data.people.forEach(p => {
         totals[p.id] = { paid: 0, consumed: 0, sent: 0, received: 0, net: 0 };
       });
 
-      state.expenses.filter(isCountable).forEach(exp => {
+      data.expenses.filter(isCountable).forEach(exp => {
         exp.payers.forEach(p => { totals[p.id].paid += toKurus(p.amount); });
         splitExpense(exp).forEach((share, id) => { totals[id].consumed += share; });
       });
 
-      state.payments.forEach(pay => {
-        if (pay.id === ignoredPaymentId) return;
+      data.payments.forEach(pay => {
+        if (pay.id === ignoredPaymentId || pay.status === 'rejected') return;
         totals[pay.fromId].sent += toKurus(pay.amount);
         totals[pay.toId].received += toKurus(pay.amount);
       });
 
       const debtors = [];
       const creditors = [];
-      state.people.forEach(({ id }) => {
+      data.people.forEach(({ id }) => {
         const p = totals[id];
         p.net = p.paid - p.consumed + p.sent - p.received;
         if (p.net < 0) debtors.push({ id, amount: -p.net });
@@ -1356,13 +1643,13 @@
     let renderedPeople = null;
 
     function renderPeople() {
-      $('peopleListContainer').innerHTML = state.people.length === 0
+      setHtml($('peopleListContainer'), state.people.length === 0
         ? `<p class="help">${escapeHtml(I18N.people.emptyState)}</p>`
         : state.people.map(p => `
             <div class="chip">
               <span>${escapeHtml(p.name)}</span>
               ${canRemovePerson(p) ? actionButton('data-remove-person', p.id, `${I18N.actions.removePersonTitle}: ${p.name}`, 'close', 'danger') : ''}
-            </div>`).join('');
+            </div>`).join(''));
 
       // Ortaklardan gelen her güncellemede formu yeniden çizmek, yazılan alandan odağı alırdı.
       const key = canonical([state.people, myPersonId()]);
@@ -1376,19 +1663,19 @@
     function payersText(exp) {
       if (exp.payers.length === 0) return I18N.expenses.unknownPerson;
       if (exp.payers.length === 1) return personName(exp.payers[0].id);
-      return exp.payers.map(p => `${personName(p.id)}\u00a0${formatMoney(p.amount)}`).join(', ');
+      return exp.payers.map(p => `${personName(p.id)}\u00a0${showMoney(p.amount)}`).join(', ');
     }
 
     function partnersHtml(exp) {
       const split = [...splitExpense(exp)];
       const count = escapeHtml(t(I18N.expenses.partnersCount, { count: split.length }));
       if (exp.splitMode !== 'equal') {
-        const parts = split.map(([id, kurus]) => `${personName(id)}\u00a0${formatMoney(fromKurus(kurus))}`);
+        const parts = split.map(([id, kurus]) => `${personName(id)}\u00a0${showMoney(fromKurus(kurus))}`);
         return `${count} <b>${escapeHtml(parts.join(', '))}</b>`;
       }
       const amounts = split.map(([, kurus]) => kurus);
-      const low = formatMoney(fromKurus(Math.min(...amounts)));
-      const high = formatMoney(fromKurus(Math.max(...amounts)));
+      const low = showMoney(fromKurus(Math.min(...amounts)));
+      const high = showMoney(fromKurus(Math.max(...amounts)));
       const perHead = t(I18N.expenses.costPerHead, { amount: low === high ? low : `${low}–${high}` });
       return `${count} <b>${escapeHtml(split.map(([id]) => personName(id)).join(', '))}</b> &bull; ${escapeHtml(perHead)}`;
     }
@@ -1402,53 +1689,71 @@
       ? emptyHtml(I18N.filter.empty)
       : newestFirst(records).map(rowHtml).join('');
 
+    // editable: arşivdeki satırlarda düğme ve "Yeni" etiketi bulunmaz.
+    function expenseRow(exp, editable = true) {
+      const amount = `<span class="amount">${showMoney(exp.amount)}</span>`;
+      if (exp.carry) {
+        return `
+          <li class="row">
+            <div class="row-main">
+              <p class="row-title">${escapeHtml(exp.title)}</p>
+              ${carryLines(exp).map(line => `<p class="row-meta">${escapeHtml(line)}</p>`).join('')}
+            </div>
+            <div class="row-side">${amount}</div>
+          </li>`;
+      }
+      const details = isCountable(exp)
+        ? `<p class="row-meta">${partnersHtml(exp)}</p>`
+        : `<p class="note warn">${escapeHtml(I18N.expenses.incomplete)}</p>`;
+      return `
+        <li class="row">
+          <div class="row-main">
+            <p class="row-title">${escapeHtml(exp.title)}${editable ? newsTag(exp.id) : ''}</p>
+            <p class="row-meta">${dateMetaHtml(exp)} &bull; <b>${escapeHtml(t(I18N.expenses.payerBadge, { name: payersText(exp) }))}</b>${authorHtml(exp)}</p>
+            ${details}
+          </div>
+          <div class="row-side">
+            ${amount}
+            ${editable && canEdit(exp) ? `<span class="row-actions">
+              ${actionButton('data-edit-expense', exp.id, I18N.actions.editExpenseTitle, 'edit')}
+              ${actionButton('data-remove-expense', exp.id, I18N.actions.removeExpenseTitle, 'trash', 'danger')}
+            </span>` : ''}
+          </div>
+        </li>`;
+    }
+
     function renderExpenses() {
-      $('expensesList').innerHTML = state.expenses.length === 0
+      setHtml($('expensesList'), state.expenses.length === 0
         ? emptyHtml(I18N.expenses.emptyTitle, I18N.expenses.emptySubtitle)
-        : listHtml(expenseFilter.apply(state.expenses), exp => {
-          const details = isCountable(exp)
-            ? `<p class="row-meta">${partnersHtml(exp)}</p>`
-            : `<p class="note warn">${escapeHtml(I18N.expenses.incomplete)}</p>`;
-          return `
-            <li class="row">
-              <div class="row-main">
-                <p class="row-title">${escapeHtml(exp.title)}</p>
-                <p class="row-meta">${dateMetaHtml(exp)} &bull; <b>${escapeHtml(t(I18N.expenses.payerBadge, { name: payersText(exp) }))}</b>${authorHtml(exp)}</p>
-                ${details}
-              </div>
-              <div class="row-side">
-                <span class="amount">${formatMoney(exp.amount)}</span>
-                ${canEdit(exp) ? `<span class="row-actions">
-                  ${actionButton('data-edit-expense', exp.id, I18N.actions.editExpenseTitle, 'edit')}
-                  ${actionButton('data-remove-expense', exp.id, I18N.actions.removeExpenseTitle, 'trash', 'danger')}
-                </span>` : ''}
-              </div>
-            </li>`;
-        });
+        : listHtml(expenseFilter.apply(state.expenses), exp => expenseRow(exp)));
+    }
+
+    function netHtml(net) {
+      const amount = showMoney(fromKurus(Math.abs(net)));
+      const [cls, text] = net > 0 ? ['good', t(I18N.settlement.statusCreditor, { amount })]
+        : net < 0 ? ['bad', t(I18N.settlement.statusDebtor, { amount })]
+          : ['', I18N.settlement.statusBalanced];
+      return `<span class="status ${cls}">${escapeHtml(text)}</span>`;
     }
 
     function renderBalances(totals) {
-      $('balancesTableBody').innerHTML = state.people.length === 0
+      setHtml($('balancesTableBody'), state.people.length === 0
         ? `<tr><td colspan="5" class="person" style="grid-column: 1 / -1"><p class="help" style="text-align: left">${escapeHtml(I18N.settlement.emptyTable)}</p></td></tr>`
         : state.people.map(p => {
           const { paid, consumed, sent, received, net } = totals[p.id];
           const payments = [
-            sent > 0 ? t(I18N.settlement.paymentSent, { amount: formatMoney(fromKurus(sent)) }) : '',
-            received > 0 ? t(I18N.settlement.paymentReceived, { amount: formatMoney(fromKurus(received)) }) : ''
+            sent > 0 ? t(I18N.settlement.paymentSent, { amount: showMoney(fromKurus(sent)) }) : '',
+            received > 0 ? t(I18N.settlement.paymentReceived, { amount: showMoney(fromKurus(received)) }) : ''
           ].filter(Boolean).map(escapeHtml).join('<br>') || '—';
-          const amount = formatMoney(fromKurus(Math.abs(net)));
-          const [cls, text] = net > 0 ? ['good', t(I18N.settlement.statusCreditor, { amount })]
-            : net < 0 ? ['bad', t(I18N.settlement.statusDebtor, { amount })]
-              : ['', I18N.settlement.statusBalanced];
           return `
             <tr>
-              <th scope="row" class="person">${escapeHtml(p.name)}${p.id === myPersonId() ? ` <span class="tag">${escapeHtml(I18N.book.you)}</span>` : ''}</th>
-              <td data-label="${escapeHtml(I18N.settlement.thPaid)}">${formatMoney(fromKurus(paid))}</td>
-              <td data-label="${escapeHtml(I18N.settlement.thShare)}">${formatMoney(fromKurus(consumed))}</td>
+              <th scope="row" class="person"><button type="button" class="person-btn" data-ledger="${escapeHtml(p.id)}" title="${escapeHtml(t(I18N.ledger.open, { name: p.name }))}">${escapeHtml(p.name)}</button>${p.id === myPersonId() ? ` <span class="tag">${escapeHtml(I18N.book.you)}</span>` : ''}</th>
+              <td data-label="${escapeHtml(I18N.settlement.thPaid)}">${showMoney(fromKurus(paid))}</td>
+              <td data-label="${escapeHtml(I18N.settlement.thShare)}">${showMoney(fromKurus(consumed))}</td>
               <td data-label="${escapeHtml(I18N.settlement.thPayments)}">${payments}</td>
-              <td class="net"><span class="status ${cls}">${escapeHtml(text)}</span></td>
+              <td class="net">${netHtml(net)}</td>
             </tr>`;
-        }).join('');
+        }).join(''));
     }
 
     function routeHtml(fromId, toId, verb) {
@@ -1473,7 +1778,7 @@
           <li class="row">
             ${routeHtml(fromId, toId, I18N.settlement.willPayText)}
             <div class="row-side">
-              <span class="amount">${formatMoney(fromKurus(amount))}</span>
+              <span class="amount">${showMoney(fromKurus(amount))}</span>
               <span class="row-actions">
                 <button type="button" class="btn btn-sm" data-download-invoice ${data} title="${escapeHtml(I18N.actions.downloadInvoiceTitle)}">${icon('file')}${escapeHtml(I18N.actions.downloadInvoice)}</button>
                 <button type="button" class="btn btn-sm btn-primary" data-pay ${data} title="${payTitle}">${escapeHtml(I18N.actions.pay)}</button>
@@ -1483,55 +1788,138 @@
       }).join('');
     }
 
-    function renderPayments() {
-      $('paymentsList').innerHTML = state.payments.length === 0
-        ? emptyHtml(I18N.payments.empty)
-        : listHtml(paymentFilter.apply(state.payments), pay => `
-            <li class="row">
-              <div class="row-main">
-                ${routeHtml(pay.fromId, pay.toId, I18N.payments.paidText)}
-                <p class="row-meta">${dateMetaHtml(pay)}${authorHtml(pay)}</p>
-              </div>
-              <div class="row-side">
-                <span class="amount">${formatMoney(pay.amount)}</span>
-                ${canEdit(pay) ? `<span class="row-actions">
-                  ${actionButton('data-edit-payment', pay.id, I18N.actions.editPaymentTitle, 'edit')}
-                  ${actionButton('data-remove-payment', pay.id, I18N.actions.removePaymentTitle, 'trash', 'danger')}
-                </span>` : ''}
-              </div>
-            </li>`);
+    function paymentRow(pay, editable = true) {
+      const actions = !editable ? '' : answerButtons(pay) + (canEdit(pay) ? `
+              ${actionButton('data-edit-payment', pay.id, I18N.actions.editPaymentTitle, 'edit')}
+              ${actionButton('data-remove-payment', pay.id, I18N.actions.removePaymentTitle, 'trash', 'danger')}` : '');
+      const tags = `${paymentTag(pay)}${editable ? newsTag(pay.id) : ''}`;
+      return `
+        <li class="row">
+          <div class="row-main">
+            ${routeHtml(pay.fromId, pay.toId, I18N.payments.paidText)}
+            <p class="row-meta">${dateMetaHtml(pay)}${authorHtml(pay)}</p>
+            ${tags ? `<p class="row-tags">${tags}</p>` : ''}
+          </div>
+          <div class="row-side">
+            <span class="amount ${pay.status === 'rejected' ? 'void' : ''}">${showMoney(pay.amount)}</span>
+            ${actions ? `<span class="row-actions">${actions}</span>` : ''}
+          </div>
+        </li>`;
     }
 
-    // Odada kendini bir kişiye bağlayan üyenin borcu ya da alacağı.
-    function renderMyStatus(totals, transfers) {
-      const me = myPersonId();
-      $('myStatus').hidden = !me;
-      if (!me) return;
-      const { net } = totals[me];
-      const others = transfers
-        .filter(tr => tr.fromId === me || tr.toId === me)
-        .map(tr => `${personName(tr.fromId === me ? tr.toId : tr.fromId)}\u00a0${formatMoney(fromKurus(tr.amount))}`).join(', ');
-      const text = net < 0 ? I18N.book.myDebt : net > 0 ? I18N.book.myCredit : I18N.book.mySettled;
-      $('myStatus').textContent = t(text, { amount: formatMoney(fromKurus(Math.abs(net))), list: others });
-      $('myStatus').dataset.net = Math.sign(net);
+    function renderPayments() {
+      setHtml($('paymentsList'), state.payments.length === 0
+        ? emptyHtml(I18N.payments.empty)
+        : listHtml(paymentFilter.apply(state.payments), pay => paymentRow(pay)));
     }
+
+    // Odada kendini bir kişiye bağlayan üye kendi borcunu ya da alacağını görür; diğer durumda toplam harcama öne çıkar.
+    function renderHero(totals, transfers, total) {
+      const H = I18N.hero;
+      const me = myPersonId();
+      const net = me ? totals[me].net : 0;
+      $('hero').hidden = state.people.length === 0 && state.expenses.length === 0;
+      $('hero').dataset.net = Math.sign(net);
+      $('heroLabel').textContent = !me ? I18N.stats.totalExpense : net < 0 ? H.debt : net > 0 ? H.credit : H.settled;
+      $('heroAmount').textContent = showMoney(fromKurus(me ? Math.abs(net) : total));
+      $('btnMyDetail').hidden = !me;
+      $('heroTotal').hidden = !me;
+      setHtml($('heroList'), transfers.filter(tr => tr.fromId === me || tr.toId === me).map(tr => {
+        const text = tr.fromId === me ? t(H.payTo, { name: personName(tr.toId) }) : t(H.payFrom, { name: personName(tr.fromId) });
+        return `<li><span>${escapeHtml(text)}</span><b>${showMoney(fromKurus(tr.amount))}</b></li>`;
+      }).join(''));
+    }
+
+    function renderRecent() {
+      const records = newestFirst([...state.expenses.filter(isPeriodRecord), ...state.payments]).slice(0, 5);
+      $('recentPanel').hidden = records.length === 0;
+      setHtml($('recentList'), records.map(record => `
+        <li class="row compact">
+          <div class="row-main">
+            ${record.toId ? routeHtml(record.fromId, record.toId, I18N.payments.paidText) : `<p class="row-title">${escapeHtml(record.title)}${newsTag(record.id)}</p>`}
+            <p class="row-meta">${escapeHtml(formatDate(record.date))}${record.toId ? '' : ` &bull; ${escapeHtml(t(I18N.expenses.payerBadge, { name: payersText(record) }))}`}</p>
+          </div>
+          <span class="amount ${record.status === 'rejected' ? 'void' : ''}">${showMoney(record.amount)}</span>
+        </li>`).join(''));
+    }
+
+    // --- BORCUN DÖKÜMÜ ---
+    let ledgerPerson = null;
+
+    // Kişinin her harcama ve ödemedeki payı (kuruş). effect'lerin toplamı calculateSettlement'taki net'e eşittir.
+    function ledgerRows(personId) {
+      const L = I18N.ledger;
+      const expenses = state.expenses.filter(isCountable).map(exp => {
+        const paid = sumKurus(exp.payers.filter(p => p.id === personId).map(p => p.amount));
+        const share = splitExpense(exp).get(personId) || 0;
+        const text = [
+          paid > 0 ? t(L.paid, { amount: showMoney(fromKurus(paid)) }) : '',
+          share > 0 ? t(L.share, { amount: showMoney(fromKurus(share)) }) : ''
+        ].filter(Boolean).join(', ');
+        return { ...exp, used: paid + share > 0, effect: paid - share, text };
+      });
+      const payments = state.payments.filter(pay => pay.status !== 'rejected').map(pay => {
+        const sent = pay.fromId === personId;
+        return {
+          ...pay,
+          used: sent || pay.toId === personId,
+          effect: toKurus(pay.amount) * (sent ? 1 : -1),
+          title: t(sent ? L.sent : L.received, { name: personName(sent ? pay.toId : pay.fromId) }),
+          text: ''
+        };
+      });
+      return newestFirst([...expenses, ...payments].filter(row => row.used));
+    }
+
+    function renderLedger() {
+      const person = state.people.find(p => p.id === ledgerPerson);
+      if (!person) {
+        $('ledgerModal').close();
+        return;
+      }
+      const rows = ledgerRows(person.id);
+      $('ledgerTitle').textContent = t(I18N.ledger.title, { name: person.name });
+      $('ledgerNet').innerHTML = netHtml(calculateSettlement().totals[person.id].net);
+      setHtml($('ledgerList'), rows.length === 0 ? emptyHtml(I18N.ledger.empty) : rows.map(row => `
+        <li class="row compact">
+          <div class="row-main">
+            <p class="row-title">${escapeHtml(row.title)}</p>
+            <p class="row-meta">${escapeHtml([formatDate(row.date), row.text].filter(Boolean).join(' \u2022 '))}</p>
+          </div>
+          <span class="amount ${row.effect > 0 ? 'to' : row.effect < 0 ? 'from' : ''}">${row.effect > 0 ? '+' : row.effect < 0 ? '−' : ''}${showMoney(fromKurus(Math.abs(row.effect)))}</span>
+        </li>`).join(''));
+    }
+
+    function openLedger(personId) {
+      ledgerPerson = personId;
+      renderLedger();
+      $('ledgerModal').showModal();
+    }
+
+    $('btnMyDetail').addEventListener('click', () => openLedger(myPersonId()));
 
     function render() {
-      const totalExpense = state.expenses.reduce((sum, exp) => sum + toKurus(exp.amount), 0);
-      $('statTotalExpense').textContent = formatMoney(fromKurus(totalExpense));
+      const expenses = state.expenses.filter(isPeriodRecord);
+      const totalExpense = expenses.reduce((sum, exp) => sum + toKurus(exp.amount), 0);
+      $('records').dataset.people = state.people.length;
+      $('statTotalExpense').textContent = showMoney(fromKurus(totalExpense));
       $('statTotalPeople').textContent = state.people.length;
-      $('statTotalItems').textContent = state.expenses.length;
+      $('statTotalItems').textContent = expenses.length;
       $('badgePeopleCount').textContent = t(I18N.people.countBadge, { count: state.people.length });
-      $('badgeExpenseCount').textContent = t(I18N.expenses.countBadge, { count: state.expenses.length });
+      $('badgeExpenseCount').textContent = t(I18N.expenses.countBadge, { count: expenses.length });
       $('badgePaymentCount').textContent = t(I18N.payments.countBadge, { count: state.payments.length });
 
       const { totals, transfers } = calculateSettlement();
-      renderMyStatus(totals, transfers);
+      renderNews();
+      renderAnswerBar();
+      renderHero(totals, transfers, totalExpense);
       renderPeople();
       renderExpenses();
       renderBalances(totals);
       renderTransfers(transfers);
       renderPayments();
+      renderRecent();
+      if ($('ledgerModal').open) renderLedger();
       renderBackup();
       updateUndoRedoButtons();
     }
@@ -1551,8 +1939,13 @@
       return String(text).replace(/[çÇğĞıİöÖşŞüÜ₺]/g, match => map[match] || match);
     }
 
-    function generateInvoicePdf(personId, recipientId, transferAmount) {
-      if (!window.jspdf || !window.jspdf.jsPDF) {
+    // jsPDF ve AutoTable (yaklaşık 400 KB) yalnızca ilk PDF istendiğinde yüklenir.
+    async function generateInvoicePdf(personId, recipientId, transferAmount) {
+      try {
+        await loadScript('vendor/jspdf.umd.min.js');
+        await loadScript('vendor/jspdf.plugin.autotable.min.js');
+      } catch (err) {
+        console.error('PDF modülü yüklenemedi:', err);
         showToast(I18N.messages.pdfNotReady, '⚠️');
         return;
       }
@@ -1577,7 +1970,7 @@
         const consumedExpenses = countable.filter(exp => exp.consumerIds.includes(personId));
         const paidBy = (exp) => exp.payers.find(p => p.id === personId);
         const paidExpenses = countable.filter(paidBy);
-        const payments = oldestFirst(state.payments.filter(pay => pay.fromId === personId || pay.toId === personId));
+        const payments = oldestFirst(state.payments.filter(pay => pay.status !== 'rejected' && (pay.fromId === personId || pay.toId === personId)));
 
         const currentDate = new Date().toLocaleDateString('tr-TR', {
           year: 'numeric',
@@ -1810,7 +2203,7 @@
           const shown = records.filter(record => tests.every(test => test(record)));
           f('result').hidden = tests.length === 0;
           f('summary').textContent = t(I18N.filter.summary, {
-            total: records.length, shown: shown.length, amount: formatMoney(fromKurus(sumKurus(shown.map(r => r.amount))))
+            total: records.length, shown: shown.length, amount: showMoney(fromKurus(sumKurus(shown.filter(r => !r.carry && r.status !== 'rejected').map(r => r.amount))))
           });
           return shown;
         }
@@ -1878,6 +2271,10 @@
     async function removePerson(personId) {
       if (!canRemovePerson(state.people.find(p => p.id === personId))) return;
       const name = personName(personId, I18N.people.defaultName);
+      if (state.expenses.some(exp => exp.carry && (exp.consumerIds.includes(personId) || exp.payers.some(p => p.id === personId)))) {
+        showToast(t(I18N.period.carryPerson, { name }), '⚠️');
+        return;
+      }
       const isDeleted = (exp) => exp.payers.some(p => p.id === personId) || (exp.consumerIds.length === 1 && exp.consumerIds[0] === personId);
       const isPaymentOf = (pay) => pay.fromId === personId || pay.toId === personId;
 
@@ -2030,13 +2427,48 @@
           render();
         },
 
+        reset() {
+          draft = blankDraft();
+          f('title').value = '';
+          f('amount').value = '';
+          delete f('date').dataset.touched;
+          refreshDateFields();
+          render();
+        },
+
+        // Yarım kalan formun saklanacak hâli; yazılmış bir şey yoksa null.
+        save() {
+          const typed = [draft.paid, draft.amounts].some(values => Object.values(values).some(Boolean));
+          if (!f('title').value.trim() && !f('amount').value && !typed) return null;
+          return { title: f('title').value, amount: f('amount').value, date: f('date').dataset.touched ? f('date').value : '', draft };
+        },
+
+        // Bu arada silinen kişiler ayıklanır.
+        restore(saved) {
+          const known = (values) => Object.fromEntries(state.people.filter(p => p.id in (values || {})).map(p => [p.id, values[p.id]]));
+          const old = { ...blankDraft(), ...saved.draft };
+          draft = {
+            ...old,
+            mode: ['amount', 'share'].includes(old.mode) ? old.mode : 'equal',
+            payerTouched: old.payerTouched && state.people.some(p => p.id === old.payerId),
+            paid: known(old.paid), checked: known(old.checked), amounts: known(old.amounts), weights: known(old.weights)
+          };
+          f('title').value = saved.title || '';
+          f('amount').value = saved.amount || '';
+          if (isDateStr(saved.date)) {
+            f('date').value = saved.date;
+            f('date').dataset.touched = '1';
+          }
+          render();
+        },
+
         // Kayıttan sonra: ödeyen, ortaklar ve tarih kalır; başlık ve tutarlar temizlenir.
         clear() {
           draft = { ...blankDraft(), payerId: draft.payerId, payerTouched: draft.payerTouched, checked: draft.checked };
           f('title').value = '';
           f('amount').value = '';
           render();
-          f('title').focus();
+          if (!narrowScreen.matches) f('title').focus();
         },
 
         // Geçerliyse { values }, değilse { error } döner.
@@ -2076,6 +2508,40 @@
     $('add-date').addEventListener('change', (e) => { e.target.dataset.touched = '1'; });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDateFields(); });
 
+    // --- YARIM KAYIT ---
+    // Ekleme formuna yazılanlar cihazda, her oda için ayrı saklanır: { odaId ya da PERSONAL_DRAFT: addFields.save() }
+    const DRAFTS_KEY = 'BORCPAY_DRAFTS';
+    const PERSONAL_DRAFT = 'cihaz';
+    let draftReady = false; // Oda yüklenmeden form saklanmaz; yoksa boş form, saklananı silerdi.
+
+    function readDrafts() {
+      try { return JSON.parse(localStorage.getItem(DRAFTS_KEY)) || {}; } catch (e) { return {}; }
+    }
+
+    // Ayrılınan odaların yarım kayıtları da burada temizlenir.
+    function storeDraft(value) {
+      const drafts = { ...readDrafts(), [groups.active || PERSONAL_DRAFT]: value };
+      const kept = Object.entries(drafts).filter(([key, draft]) => draft && (key === PERSONAL_DRAFT || groups.items.some(g => g.id === key)));
+      try { localStorage.setItem(DRAFTS_KEY, JSON.stringify(Object.fromEntries(kept))); } catch (e) {}
+    }
+
+    function restoreDraft() {
+      draftReady = true;
+      const saved = readDrafts()[groups.active || PERSONAL_DRAFT];
+      if (saved) addFields.restore(saved);
+      $('draftNote').hidden = !saved;
+    }
+
+    ['input', 'change', 'click'].forEach(type => $('addFields').addEventListener(type, () => {
+      if (draftReady) storeDraft(addFields.save());
+    }));
+
+    $('btnDraftClear').addEventListener('click', () => {
+      addFields.reset();
+      storeDraft(null);
+      $('draftNote').hidden = true;
+    });
+
     $('expenseForm').addEventListener('submit', (e) => {
       e.preventDefault();
       if (state.people.length === 0) {
@@ -2093,7 +2559,10 @@
       state.expenses.push(expense);
       if (!expenseFilter.matches(expense)) expenseFilter.reset(); // Yeni kayıt listede görünsün.
       addFields.clear();
+      storeDraft(null);
+      $('draftNote').hidden = true;
       commit(I18N.messages.expenseSaved, '🧾');
+      if (narrowScreen.matches) setTab('harcamalar');
     });
 
     function openEditModal(expenseId) {
@@ -2215,7 +2684,10 @@
       }
 
       beginChange();
+      const isSame = Object.keys(values).every(key => payment[key] === values[key]);
       Object.assign(payment, values);
+      // Alan kişinin yanıtı eski içeriğe aittir. Reddedilen ödeme yeniden kaydedilirse yeniden sorulur.
+      if (groups.active && (!isSame || payment.status === 'rejected')) payment.status = isReceiver(payment) ? 'confirmed' : 'pending';
       if (!id) {
         state.payments.push(payment);
         if (!paymentFilter.matches(payment)) paymentFilter.reset();
@@ -2244,11 +2716,25 @@
       $('lastBackup').className = overdue ? 'overdue' : '';
     }
 
-    // Ekleyen bilgisini yeniden yazar: yedekte bulunmaz, yüklerken bilinen kayıtlarda korunur.
-    function withAuthors(getAuthor, data = state) {
-      return Object.fromEntries(COLLECTIONS.map(col => [
-        col, data[col].map(({ createdBy, ...record }) => ({ ...record, ...getAuthor(col, record.id) }))
-      ]));
+    // Yalnızca odada anlamı olan alanlar (ekleyen, onay, devir işareti) yedeğe girmez; devir normal harcama olarak kalır.
+    function withoutRoomFields(data) {
+      return Object.fromEntries(COLLECTIONS.map(col => [col, data[col].map(({ createdBy, status, carry, ...record }) => record)]));
+    }
+
+    // Yedekteki kayıtları açık odaya uyarlar: bilinen kaydın ekleyeni, onayı ve devri korunur, yenisi yükleyenin olur.
+    function adoptRecords(data) {
+      const next = Object.fromEntries(COLLECTIONS.map(col => [col, data[col].map(record => {
+        const current = state[col].find(item => item.id === record.id);
+        if (!current) return { ...record, ...author() };
+        if (current.carry) return current;
+        const { createdBy, status, ...content } = current;
+        const isSame = canonical(content) === canonical(record);
+        return { ...record, ...authorOf(current), ...(status && { status: isSame ? status : 'pending' }) };
+      })]));
+      // Korunan devirde adı geçen kişi yedekte olmayabilir.
+      const carried = new Set(next.expenses.filter(exp => exp.carry).flatMap(exp => [...exp.consumerIds, ...exp.payers.map(p => p.id)]));
+      const missing = state.people.filter(p => carried.has(p.id) && !next.people.some(q => q.id === p.id));
+      return { ...next, people: [...next.people, ...missing] };
     }
 
     function exportBackup() {
@@ -2257,7 +2743,7 @@
         return;
       }
       const now = new Date();
-      const backup = { app: 'BorcPay', version: BACKUP_VERSION, exportedAt: now.toISOString(), data: withAuthors(() => ({})) };
+      const backup = { app: 'BorcPay', version: BACKUP_VERSION, exportedAt: now.toISOString(), data: withoutRoomFields(state) };
       const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
@@ -2277,7 +2763,7 @@
         if (backup.app !== 'BorcPay' || !(backup.version >= 1)) return { error: I18N.backup.invalid };
         if (backup.version > BACKUP_VERSION) return { error: I18N.backup.tooNew };
         if (!Array.isArray(backup.data.people) || !Array.isArray(backup.data.expenses)) return { error: I18N.backup.invalid };
-        return { data: normalizeState(backup.data) };
+        return { data: withoutRoomFields(normalizeState(backup.data)) };
       } catch (e) {
         return { error: I18N.backup.invalid };
       }
@@ -2296,10 +2782,7 @@
       });
       if (!ok) return;
       beginChange();
-      state = withAuthors((col, id) => {
-        const current = state[col].find(record => record.id === id);
-        return current ? authorOf(current) : author();
-      }, data);
+      state = adoptRecords(data);
       commit(I18N.backup.imported, '💾');
     }
 
@@ -2321,12 +2804,12 @@
     let promptedMe = false;
     let closeGroup = () => {};
 
-    // items: [{ id, name, lost }] (lost: üyelik bitti). email: hesapla giriş yapıldıysa dolu.
+    // items: [{ id, name, lost, seen }] (lost: üyelik bitti, seen: görülen son değişikliğin sunucu saati). email: hesapla giriş yapıldıysa dolu.
     function loadGroups() {
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem(GROUPS_KEY)) || {}; } catch (e) {}
       const items = list(saved.items).filter(g => g.id)
-        .map(g => ({ id: String(g.id), name: String(g.name || ''), lost: Boolean(g.lost) }));
+        .map(g => ({ id: String(g.id), name: String(g.name || ''), lost: Boolean(g.lost), seen: typeof g.seen === 'number' ? g.seen : null }));
       return {
         items,
         active: items.some(g => g.id === saved.active) ? saved.active : null,
@@ -2340,7 +2823,7 @@
     }
 
     function rememberGroup(id, name) {
-      groups.items = [...groups.items.filter(g => g.id !== id), { id, name, lost: false }];
+      groups.items = [...groups.items.filter(g => g.id !== id), { id, name, lost: false, seen: null }];
     }
 
     function removeGroup(id) {
@@ -2352,8 +2835,10 @@
     // yedekten yüklemenin yalnızca kurucuya açık olmasıdır (sunucu bunu tek tek silmekten ayırt edemez).
     const ROLE_RANK = { member: 1, admin: 2, owner: 3 };
     const hasRole = (role) => !groups.active || (Boolean(groupInfo) && ROLE_RANK[groupInfo.me.role] >= ROLE_RANK[role]);
-    const canEdit = (record) => hasRole('admin') || (Boolean(groupInfo) && record.createdBy === groupInfo.uid);
-    const mayApply = (changes) => changes.every(({ before, after }) => [before, after].filter(Boolean).every(canEdit));
+    const mayChange = (record) => hasRole(record.carry ? 'owner' : 'admin') || (Boolean(groupInfo) && record.createdBy === groupInfo.uid);
+    // Devir düzenlenemez; yalnızca kurucunun sıfırlaması ya da yedek yüklemesiyle kalkar.
+    const canEdit = (record) => !record.carry && mayChange(record);
+    const mayApply = (changes) => changes.every(({ before, after }) => [before, after].filter(Boolean).every(mayChange));
     const isUsed = (personId) => state.payments.some(pay => pay.fromId === personId || pay.toId === personId)
       || state.expenses.some(exp => exp.consumerIds.includes(personId) || exp.payers.some(p => p.id === personId));
     // Ortak, yanlış yazdığı kişiyi hiçbir kayıtta geçmiyorsa silebilir.
@@ -2390,8 +2875,12 @@
       $('bookSelect').value = active || '';
       $('btnRoom').hidden = !active || lost;
       $('btnRoom').disabled = !ready;
+      $('btnHistory').hidden = !active || lost;
+      $('btnHistory').disabled = !ready;
+      $('periodBar').hidden = !active;
+      $('btnClosePeriod').hidden = !hasRole('owner');
       $('btnForget').hidden = !lost;
-      $('btnNewRoom').classList.toggle('btn-primary', !active);
+      $('shareBar').hidden = groups.items.length > 0;
       $('claimBar').hidden = !active || !ready || groupInfo.hasOwner;
 
       const text = active ? {
@@ -2404,8 +2893,18 @@
       if ($('bookStatus').textContent !== status) $('bookStatus').textContent = status;
       $('bookStatus').dataset.status = active ? groupStatus : 'personal';
 
+      // Üst çubukta sığmayan sorunlar sayfada da yazar.
+      const broken = lost || groupStatus === 'failed';
+      $('bookNotice').hidden = !active || !broken;
+      $('bookNoticeText').textContent = active && broken ? text : '';
+
       $('records').inert = !ready;
       $('btnClearAll').hidden = !hasRole('owner');
+      document.querySelectorAll('[data-open]').forEach(btn => {
+        const source = $(btn.dataset.open);
+        btn.hidden = source.hidden;
+        btn.disabled = source.disabled;
+      });
       if ($('roomModal').open && groupInfo) renderRoomModal();
     }
 
@@ -2418,8 +2917,11 @@
       clearHistory();
       groupInfo = null;
       promptedMe = false;
+      resetNews();
       expenseFilter.reset();
       paymentFilter.reset();
+      draftReady = false;
+      $('draftNote').hidden = true;
 
       if (!id) {
         state = readPersonal();
@@ -2428,12 +2930,14 @@
         groupStatus = 'loading';
         closeGroup = GroupSync.open(id, onGroupChange, onGroupError);
       }
+      addFields.reset();
       renderBook();
       render();
+      if (!id) restoreDraft();
     }
 
-    function onGroupChange({ data, status, ...info }) {
-      const before = canonical([state, groupInfo]);
+    function onGroupChange({ data, trail: newTrail, status, ...info }) {
+      const before = canonical([state, groupInfo, [...news]]);
       groupInfo = { ...info, me: info.members.find(m => m.uid === info.uid) };
       groupStatus = status;
       const item = groups.items.find(g => g.id === groups.active);
@@ -2442,11 +2946,17 @@
         saveGroups();
       }
       state = normalizeState(data);
+      trail = newTrail;
+      trail.filter(record => record.col === 'people').forEach(({ id, name }) => knownNames.set(id, name));
+      trackNews();
       renderBook();
-      if (canonical([state, groupInfo]) !== before) {
+      if (canonical([state, groupInfo, [...news]]) !== before) {
         render();
         if ($('paymentModal').open) updatePaymentHint();
+        if ($('periodModal').open) renderPeriodSummary();
       }
+      if ($('historyModal').open) renderHistory();
+      if (!draftReady) restoreDraft();
       promptMe();
     }
 
@@ -2459,8 +2969,9 @@
         saveGroups();
       }
       state = emptyState();
+      resetNews();
       clearHistory();
-      ['roomModal', 'meModal', 'editModal', 'paymentModal', 'confirmDialog'].forEach(id => $(id).close());
+      ['menuModal', 'ledgerModal', 'roomModal', 'historyModal', 'periodModal', 'archiveModal', 'meModal', 'editModal', 'paymentModal', 'confirmDialog'].forEach(id => $(id).close());
       renderBook();
       render();
     }
@@ -2695,12 +3206,14 @@
       $('renameForm').hidden = !hasRole('admin');
       if (document.activeElement !== $('renameInput')) $('renameInput').value = groupInfo.name;
       $('inviteLink').value = inviteUrl();
+      if (!$('qrBox').hidden) showQr(true);
       $('btnRenew').hidden = !hasRole('admin');
       $('btnLeave').hidden = hasRole('owner');
       $('btnDeleteRoom').hidden = !hasRole('owner');
     }
 
     $('btnRoom').addEventListener('click', () => {
+      showQr(false);
       renderRoomModal();
       $('btnSendInvite').innerHTML = `${icon('link')}<span>${escapeHtml(navigator.share ? I18N.book.sendInvite : I18N.book.copyInvite)}</span>`;
       $('roomModal').showModal();
@@ -2796,6 +3309,395 @@
       runRoomAction(() => GroupSync.claim(id, me), I18N.book.claimed, '👑');
     });
 
+    // --- GEÇMİŞ VE SİZ YOKKEN OLANLAR ---
+    // trail: odadaki bütün kayıtların değişiklik izleri (sync.js, trailOf). Silinen kayıtlar da içindedir.
+    const NEWS_MS = 5000;
+    const HISTORY_PAGE = 50;
+    let trail = [];
+    let news = new Map();    // Siz yokken olanlar: kayıt id'si → 'added' | 'changed' | 'deleted' | 'closed'
+    let newsSince = null;    // Son bakış (sunucu saati, ms). Oda bu cihazda ilk kez açılıyorsa null.
+    let newsOpen = false;    // Gelen değişiklikler "siz yokken" sayılıyor mu?
+    let newsTimer = null;
+    let historyLimit = HISTORY_PAGE;
+
+    const activeRoom = () => groups.items.find(g => g.id === groups.active);
+    const latestChange = () => trail.reduce((max, record) => Math.max(max, record.updatedAt), 0);
+
+    function resetNews() {
+      clearTimeout(newsTimer);
+      newsTimer = null;
+      trail = [];
+      news = new Map();
+      newsSince = groups.active ? activeRoom().seen : null;
+      newsOpen = true;
+    }
+
+    function markSeen() {
+      const room = activeRoom();
+      const seen = latestChange();
+      if (!room || room.seen === seen) return;
+      room.seen = seen;
+      saveGroups();
+    }
+
+    function findNews() {
+      const found = new Map();
+      trail.filter(record => record.updatedAt > newsSince).forEach(({ id, history, deleted, carry }) => {
+        const last = history[history.length - 1];
+        const fresh = history.filter(trace => trace.by !== groupInfo.uid && (trace === last || Date.parse(trace.at) > newsSince));
+        if (fresh.length === 0) return;
+        const added = fresh.some(trace => trace.type === 'add');
+        if (deleted) {
+          if (!added) found.set(id, 'deleted'); // Siz yokken eklenip silinen kayıt sizi ilgilendirmez.
+        } else {
+          found.set(id, added ? (carry ? 'closed' : 'added') : 'changed');
+        }
+      });
+      return found;
+    }
+
+    // Sayfa göründükten birkaç saniye sonrasına kadar gelenler "siz yokken" sayılır: telefon uyandığında
+    // değişiklikler gecikmeli gelir. Sonrakiler zaten gözünüzün önünde olur.
+    function trackNews() {
+      if (groupStatus === 'offline') return;
+      if (newsSince === null) {
+        newsSince = latestChange();
+        newsOpen = false;
+      }
+      if (newsOpen) {
+        news = findNews();
+        if (!document.hidden && !newsTimer) newsTimer = setTimeout(closeNews, NEWS_MS);
+      } else if (!document.hidden) {
+        markSeen();
+      }
+    }
+
+    function closeNews() {
+      newsTimer = null;
+      newsOpen = false;
+      markSeen();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!groupInfo) return;
+      clearTimeout(newsTimer);
+      newsTimer = null;
+      if (!document.hidden) {
+        newsTimer = setTimeout(closeNews, NEWS_MS);
+      } else if (!newsOpen) {
+        if (news.size === 0) newsSince = activeRoom().seen;
+        newsOpen = true;
+      }
+    });
+
+    function renderNews() {
+      const N = I18N.news;
+      const kinds = [...news.values()];
+      const parts = ['added', 'changed', 'deleted']
+        .map(kind => [kind, kinds.filter(k => k === kind).length])
+        .filter(([, count]) => count > 0)
+        .map(([kind, count]) => t(N[kind], { count }));
+      if (kinds.includes('closed')) parts.push(N.closed);
+      $('newsBar').hidden = parts.length === 0;
+      $('newsText').textContent = t(N.summary, { list: parts.join(', ') });
+    }
+
+    function newsTag(id) {
+      const kind = news.get(id);
+      return kind === 'added' || kind === 'changed' ? ` <span class="tag owner">${escapeHtml(I18N.news.tags[kind])}</span>` : '';
+    }
+
+    $('btnNewsShow').addEventListener('click', openHistory);
+    $('btnNewsOk').addEventListener('click', () => {
+      news = new Map();
+      newsSince = latestChange();
+      render();
+    });
+
+    const partnersText = (exp) => [...splitExpense(exp)]
+      .map(([id, kurus]) => exp.splitMode === 'equal' ? personName(id) : `${personName(id)} ${showMoney(fromKurus(kurus))}`).join(', ');
+
+    // Bir izin iki satırlık anlatımı: { title, details }.
+    function describeTrace({ col, id, carry, type, value, previous }) {
+      const H = I18N.history;
+      if (carry && type === 'add') return { title: H.closed, details: [] };
+      const view = {
+        people: (v) => ({ name: v.name, lines: [] }),
+        expenses: (v) => ({ name: `“${v.title}”`, lines: [
+          [H.fields.title, v.title], [H.fields.amount, showMoney(v.amount)], [H.fields.date, formatDate(v.date)],
+          [H.fields.payers, payersText(v)], [H.fields.partners, partnersText(v)]
+        ] }),
+        payments: (v) => ({ name: t(H.payment, { from: personName(v.fromId), to: personName(v.toId) }), lines: [
+          [H.fields.route, `${personName(v.fromId)} → ${personName(v.toId)}`], [H.fields.amount, showMoney(v.amount)], [H.fields.date, formatDate(v.date)]
+        ] })
+      }[col];
+      const now = view(value);
+      const title = t(type === 'answer' ? H.answers[value.status] : H.types[type], { name: now.name });
+      if (type !== 'edit' || !previous) return { title, details: value.amount === undefined ? [] : [showMoney(value.amount)] };
+      const before = view(previous).lines;
+      return {
+        title,
+        details: now.lines.map(([label, text], i) => before[i][1] === text ? '' : `${label}: ${before[i][1]} → ${text}`).filter(Boolean)
+      };
+    }
+
+    const memberByUid = (uid) => groupInfo.members.find(m => m.uid === uid);
+
+    function traceAuthor(uid) {
+      if (uid === groupInfo.uid) return I18N.book.you;
+      const member = memberByUid(uid);
+      return member ? memberName(member) : I18N.history.formerMember;
+    }
+
+    // En yeni üstte. Aynı anda yapılan çok sayıda değişiklik (kopyalama, sıfırlama, yedek) tek satırda toplanır.
+    function historyRows() {
+      const traces = trail.flatMap(({ history, ...record }) =>
+        history.map((trace, i) => ({ ...record, ...trace, previous: i > 0 ? history[i - 1].value : null })))
+        .filter(trace => !isNaN(Date.parse(trace.at)))
+        .sort((a, b) => b.at.localeCompare(a.at));
+      const groupsByTime = new Map();
+      traces.forEach(trace => {
+        const key = `${trace.at} ${trace.by} ${trace.type}`;
+        groupsByTime.set(key, [...(groupsByTime.get(key) || []), trace]);
+      });
+      return [...groupsByTime.values()].flatMap(list => list.length > 3
+        ? [{ ...list[0], title: t(I18N.history.bulk[list[0].type], { count: list.length }), details: [] }]
+        : list.map(trace => ({ ...trace, ...describeTrace(trace) })));
+    }
+
+    function renderHistory() {
+      const rows = historyRows();
+      $('historyList').innerHTML = rows.length === 0 ? emptyHtml(I18N.history.empty)
+        : rows.slice(0, historyLimit).map(row => `
+          <li class="row trace">
+            <div class="row-main">
+              <p class="row-title">${escapeHtml(row.title)}</p>
+              ${row.details.map(text => `<p class="row-meta">${escapeHtml(text)}</p>`).join('')}
+              <p class="row-meta"><b>${escapeHtml(traceAuthor(row.by))}</b> &bull; ${escapeHtml(formatDateTime(row.at))}</p>
+            </div>
+          </li>`).join('');
+      $('btnHistoryMore').hidden = rows.length <= historyLimit;
+    }
+
+    function openHistory() {
+      historyLimit = HISTORY_PAGE;
+      renderHistory();
+      $('historyModal').showModal();
+    }
+
+    $('btnHistory').addEventListener('click', openHistory);
+    $('btnHistoryMore').addEventListener('click', () => { historyLimit += HISTORY_PAGE; renderHistory(); });
+
+    // --- ÖDEME ONAYI ---
+    // status: 'pending' (yanıt bekliyor), 'confirmed', 'rejected' (hesaba katılmaz). Boşsa onay istenmemiştir.
+    const isReceiver = (pay) => Boolean(pay.toId) && pay.toId === myPersonId();
+    const awaitsAnswer = (pay) => pay.status === 'pending' && Boolean(groupInfo) && groupInfo.members.some(m => m.personId === pay.toId);
+
+    // Yanıt başkasının olduğu için, geri alınan bir değişiklik onu geri getiremez; ödeme yeniden yanıt bekler.
+    function resetAnswers(changes) {
+      return changes.map(change => {
+        const { col, before, after } = change;
+        const lost = col === 'payments' && before && after && before.status && before.status !== after.status && !(after.status && isReceiver(after));
+        return lost ? { ...change, after: { ...after, status: 'pending' } } : change;
+      });
+    }
+
+    function paymentTag(pay) {
+      const P = I18N.payments.status;
+      if (pay.status === 'rejected') return `<span class="tag bad">${escapeHtml(P.rejected)}</span>`;
+      if (pay.status === 'confirmed') return `<span class="tag admin">${escapeHtml(P.confirmed)}</span>`;
+      return awaitsAnswer(pay) ? `<span class="tag owner">${escapeHtml(P.pending)}</span>` : '';
+    }
+
+    function answerButtons(pay) {
+      if (!pay.status || !isReceiver(pay)) return '';
+      const button = (status, label, cls) => pay.status === status ? ''
+        : `<button type="button" class="btn btn-sm ${cls}" data-answer="${status}" data-id="${escapeHtml(pay.id)}">${escapeHtml(label)}</button>`;
+      return button('confirmed', I18N.payments.received, 'btn-primary') + button('rejected', I18N.payments.notReceived, '');
+    }
+
+    function renderAnswerBar() {
+      const count = state.payments.filter(pay => awaitsAnswer(pay) && isReceiver(pay)).length;
+      $('answerBar').hidden = count === 0;
+      $('tabDot').hidden = count === 0;
+      $('answerText').textContent = t(I18N.payments.waiting, { count });
+    }
+
+    $('btnAnswerShow').addEventListener('click', () => {
+      paymentFilter.reset();
+      renderPayments();
+      setTab('odemeler');
+      const button = $('paymentsList').querySelector('[data-answer="confirmed"]');
+      button.scrollIntoView({ block: 'center' });
+      button.focus({ preventScroll: true });
+    });
+
+    $('paymentsList').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-answer]');
+      if (!button) return;
+      const { id, answer } = button.dataset;
+      GroupSync.answer(groups.active, id, answer).catch(err => {
+        console.error('Ödeme yanıtı yazılamadı:', err);
+        showToast(I18N.book.writeFailed, '⚠️');
+      });
+      showToast(answer === 'confirmed' ? I18N.payments.confirmedToast : I18N.payments.rejectedToast, answer === 'confirmed' ? '✓' : '⚠️');
+    });
+
+    // --- DÖNEM KAPATMA VE ARŞİV ---
+    const MAX_PERIOD_CHARS = 900000; // Dönem tek belgede durur; Firestore belgesi en çok 1 MB olabilir.
+
+    // Kapatılınca arşive gidecekler ve kalan borcun devri. Yanıt bekleyen ödemeler ile eksik harcamalar yeni dönemde kalır.
+    // Devir normal bir harcama biçimindedir: alacaklılar ödemiş, borçlular o tutarda ortak olmuş sayılır.
+    function buildPeriod(raw, periodId) {
+      const data = normalizeState(raw);
+      const archive = {
+        people: data.people.map(({ id, name }) => ({ id, name })),
+        expenses: data.expenses.filter(isCountable),
+        payments: data.payments.filter(pay => !awaitsAnswer(pay))
+      };
+      if (archive.payments.length === 0 && archive.expenses.every(exp => exp.carry)) {
+        throw Object.assign(new Error('Kapatılacak kayıt yok'), { code: 'empty' });
+      }
+      if (JSON.stringify(archive).length > MAX_PERIOD_CHARS) throw Object.assign(new Error('Dönem çok büyük'), { code: 'too-large' });
+
+      const nets = Object.entries(calculateSettlement(null, archive).totals).map(([id, { net }]) => ({ id, net }));
+      const payers = nets.filter(({ net }) => net > 0).map(({ id, net }) => ({ id, amount: fromKurus(net) }));
+      const debtors = nets.filter(({ net }) => net < 0);
+      const carry = payers.length === 0 ? null : {
+        id: `devir-${periodId}`, carry: periodId, title: I18N.period.carryTitle,
+        amount: fromKurus(sumKurus(payers.map(p => p.amount))), payers,
+        splitMode: 'amount', consumerIds: debtors.map(({ id }) => id),
+        shares: Object.fromEntries(debtors.map(({ id, net }) => [id, fromKurus(-net)])),
+        date: todayStr(), createdAt: new Date().toISOString()
+      };
+      const stays = data.expenses.length + data.payments.length - archive.expenses.length - archive.payments.length;
+      return { archive, carry, stays };
+    }
+
+    const isPeriodRecord = (exp) => !exp.carry;
+
+    function carryLines(carry) {
+      const amounts = (rows) => rows.map(([id, amount]) => `${personName(id)}\u00a0${showMoney(amount)}`).join(', ');
+      return [
+        t(I18N.period.creditors, { list: amounts(carry.payers.map(p => [p.id, p.amount])) }),
+        t(I18N.period.debtors, { list: amounts(Object.entries(carry.shares)) })
+      ];
+    }
+
+    function renderPeriodSummary() {
+      const P = I18N.period;
+      let lines;
+      let closable = true;
+      try {
+        const { archive, carry, stays } = buildPeriod(state, 'taslak');
+        lines = [
+          t(P.archived, { expenses: archive.expenses.filter(isPeriodRecord).length, payments: archive.payments.length }),
+          ...(carry ? [P.carried, ...carryLines(carry)] : [P.settled]),
+          stays > 0 ? t(P.stays, { count: stays }) : ''
+        ].filter(Boolean);
+      } catch (err) {
+        lines = [P.errors[err.code]];
+        closable = false;
+      }
+      $('periodSummary').innerHTML = lines.map(line => `<p>${escapeHtml(line)}</p>`).join('');
+      $('btnPeriodOk').disabled = !closable;
+    }
+
+    $('btnClosePeriod').addEventListener('click', () => {
+      $('periodName').value = new Date().toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+      $('periodError').hidden = true;
+      renderPeriodSummary();
+      $('periodModal').showModal();
+    });
+
+    $('periodForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('periodName').value.trim();
+      if (!name) return;
+      const periodId = generateId();
+      runInDialog(e.target, $('periodError'), { ...I18N.period.errors, 'permission-denied': I18N.book.noPermission }, async () => {
+        await GroupSync.closePeriod(groups.active, periodId, name, (data) => buildPeriod(data, periodId));
+        clearHistory();
+        updateUndoRedoButtons();
+        showToast(t(I18N.period.closed, { name }), '📦');
+      });
+    });
+
+    function periodHtml(period) {
+      const P = I18N.period;
+      const data = normalizeState(period.data);
+      data.people.forEach(p => knownNames.set(p.id, p.name));
+      const { totals } = calculateSettlement(null, data);
+      const total = fromKurus(sumKurus(data.expenses.filter(isPeriodRecord).map(exp => exp.amount)));
+      const list = (title, records, rowHtml) => records.length === 0 ? '' : `
+        <h3>${escapeHtml(title)}</h3>
+        <ul class="list">${newestFirst(records).map(record => rowHtml(record, false)).join('')}</ul>`;
+      return `
+        <details class="period">
+          <summary>
+            <span class="row-main">
+              <strong>${escapeHtml(period.name)}</strong>
+              <span class="row-meta">${escapeHtml(t(P.closedAt, { date: formatDate(toDateStr(new Date(period.closedAt))), name: traceAuthor(period.closedBy) }))}</span>
+            </span>
+            <span class="amount">${showMoney(total)}</span>
+            ${icon('chevron')}
+          </summary>
+          <h3>${escapeHtml(P.balances)}</h3>
+          <ul class="list">${data.people.map(p => `<li class="period-net"><span>${escapeHtml(p.name)}</span>${netHtml(totals[p.id].net)}</li>`).join('')}</ul>
+          ${list(P.expenses, data.expenses, expenseRow)}
+          ${list(P.payments, data.payments, paymentRow)}
+        </details>`;
+    }
+
+    $('btnArchive').addEventListener('click', async () => {
+      const room = groups.active;
+      $('archiveList').innerHTML = `<p class="help">${escapeHtml(I18N.book.working)}</p>`;
+      $('archiveModal').showModal();
+      let html;
+      try {
+        const periods = await GroupSync.periods(room);
+        html = periods.length > 0 ? periods.map(periodHtml).join('')
+          : `<p class="help">${escapeHtml(groupStatus === 'offline' ? I18N.book.connectFailed : I18N.period.empty)}</p>`;
+      } catch (err) {
+        console.error('Arşiv okunamadı:', err);
+        html = `<p class="note bad">${escapeHtml(I18N.book.connectFailed)}</p>`;
+      }
+      if (groups.active === room) $('archiveList').innerHTML = html;
+    });
+
+    // --- KAREKOD ---
+    async function renderQr() {
+      const url = inviteUrl();
+      if ($('qrImage').dataset.url === url) return;
+      await loadScript('vendor/qrcode.js');
+      const code = qrcode(0, 'M');
+      code.addData(url);
+      code.make();
+      const size = code.getModuleCount();
+      let path = '';
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) if (code.isDark(y, x)) path += `M${x + 4} ${y + 4}h1v1h-1z`;
+      }
+      $('qrImage').innerHTML = `<svg viewBox="0 0 ${size + 8} ${size + 8}" shape-rendering="crispEdges" aria-hidden="true"><path d="${path}"/></svg>`;
+      $('qrImage').dataset.url = url;
+    }
+
+    async function showQr(visible) {
+      try {
+        if (visible) await renderQr();
+      } catch (err) {
+        console.error('Karekod oluşturulamadı:', err);
+        showToast(I18N.book.connectFailed, '⚠️');
+        return;
+      }
+      $('qrBox').hidden = !visible;
+      $('btnQr').setAttribute('aria-expanded', String(visible));
+      $('btnQr').querySelector('span').textContent = visible ? I18N.book.hideQr : I18N.book.showQr;
+      if (visible) $('qrBox').scrollIntoView({ block: 'nearest' });
+    }
+
+    $('btnQr').addEventListener('click', () => showQr($('qrBox').hidden));
+
     // --- HESAP ---
     const accountMode = () => $('accountForm').elements.accountMode.value;
     const liveRooms = () => groups.items.filter(g => !g.lost);
@@ -2867,7 +3769,7 @@
           throw err;
         }
         groups.email = email;
-        groups.items = rooms.map(room => ({ ...room, lost: false }));
+        groups.items = rooms.map(room => ({ ...room, lost: false, seen: null }));
         openBook(rooms.some(room => room.id === active) ? active : rooms.length > 0 ? rooms[0].id : null);
         showToast(I18N.account.signedIn, '🔐');
       });
@@ -2894,6 +3796,7 @@
     function resetDevice() {
       groups = { ...groups, items: [], active: null, email: '' };
       saveGroups();
+      storeDraft(readDrafts()[PERSONAL_DRAFT]);
       location.reload();
     }
 
@@ -2935,7 +3838,13 @@
       const target = (attr) => e.target.closest(`[${attr}]`);
       let btn;
 
-      if ((btn = target('data-download-invoice'))) {
+      if ((btn = target('data-tab-to'))) {
+        setTab(btn.dataset.tabTo);
+      } else if ((btn = target('data-open'))) {
+        $(btn.dataset.open).click();
+      } else if ((btn = target('data-ledger'))) {
+        openLedger(btn.dataset.ledger);
+      } else if ((btn = target('data-download-invoice'))) {
         generateInvoicePdf(btn.dataset.from, btn.dataset.to, btn.dataset.amount);
       } else if ((btn = target('data-pay'))) {
         openPaymentModal({ fromId: btn.dataset.from, toId: btn.dataset.to, amount: btn.dataset.amount });
@@ -2986,12 +3895,54 @@
 
     // --- BAŞLANGIÇ ---
     initStaticLocales();
+    renderHideButton();
     refreshDateFields();
     openBook(groups.active);
     handleInviteLink();
     syncAccountRooms();
     // Tarayıcıdan, yer açmak için bu verileri kendiliğinden silmemesi istenir.
     if (hasRecords() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+    // --- YENİ SÜRÜM BİLDİRİMİ ---
+    // Yayındaki sayfanın kodu açık olandan farklıysa yenileme önerilir. Sürüm numarasına bakılmaz.
+    // Yalnızca styles.css ya da sync.js değiştiyse fark edilmesi için aşağıdaki tarih de değiştirilmelidir.
+    // Yayın: 2026-12-27
+    const OWN_CODE = document.currentScript.textContent;
+    const UPDATE_CHECK_MS = 15 * 60 * 1000;
+    let lastUpdateCheck = navigator.onLine ? Date.now() : 0; // Bağlantı varken açılan sayfa zaten günceldir.
+    let dismissedPage = '';
+    let publishedPage = '';
+
+    async function checkForUpdate() {
+      if (document.hidden || !navigator.onLine || Date.now() - lastUpdateCheck < UPDATE_CHECK_MS) return;
+      lastUpdateCheck = Date.now();
+      try {
+        const response = await fetch('./index.html?kontrol', { cache: 'no-cache' }); // sw.js bu isteğe karışmaz.
+        if (!response.ok) return;
+        const page = (await response.text()).replace(/\r\n?/g, '\n');
+        if (!page.includes('id="updateBar"')) return; // Uygulamanın kendisi gelmedi (ör. otel ağının giriş sayfası).
+        publishedPage = page;
+        const isNew = !page.includes(OWN_CODE) && page !== dismissedPage;
+        $('updateBar').hidden = !isNew;
+        $('updateText').textContent = isNew ? I18N.update.ready : '';
+      } catch (err) { /* Bağlantı yoksa bir sonraki denemede bakılır. */ }
+    }
+
+    $('btnUpdateLater').addEventListener('click', () => {
+      dismissedPage = publishedPage;
+      $('updateBar').hidden = true;
+    });
+
+    // Tarayıcı eski dosyaları bir süre saklar; yeni sayfa eski stille açılmasın diye önce hepsi tazelenir.
+    $('btnUpdate').addEventListener('click', async () => {
+      $('btnUpdate').disabled = true;
+      await Promise.allSettled(['./', './index.html', './styles.css', './sync.js'].map(url => fetch(url, { cache: 'reload' })));
+      location.reload();
+    });
+
+    addEventListener('online', checkForUpdate);
+    document.addEventListener('visibilitychange', checkForUpdate);
+    setInterval(checkForUpdate, UPDATE_CHECK_MS + 1000);
   </script>
 </body>
 </html>

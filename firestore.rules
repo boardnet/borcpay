@@ -87,57 +87,127 @@ service cloud.firestore {
       function mayCreate() {
         return isMember(room()) && (next().get('createdBy', '') == uid() || isAdmin(room()));
       }
-      function mayDelete() {
-        return isMember(room()) && (resource.data.get('createdBy', '') == uid() || isAdmin(room()));
+      function mayUpdate() {
+        return mayCreate() && (resource.data.get('createdBy', '') == uid() || isAdmin(room()));
       }
-      function mayUpdate() { return mayDelete() && mayCreate(); }
+
+      // Her değişiklik kaydın geçmişine iz bırakır: eski izler aynen durur, sona değiştirenin izi eklenir.
+      // İz, kaydın yeni içeriğini taşır. Geçmişi olmayan eski kayıtta önceki içerik de bir kez eklenebilir.
+      function traced(value) {
+        let old = resource == null ? [] : resource.data.get('history', []);
+        let all = next().history;
+        let last = all[all.size() - 1];
+        return all is list && all.size() <= 500
+          && (all.size() == old.size() + 1 || (old.size() == 0 && all.size() == 2))
+          && (old.size() == 0 || all[0:old.size()] == old)
+          && last.keys().hasOnly(['by', 'at', 'type', 'value'])
+          && last.by == uid()
+          && last.at is string && last.at.size() <= 40
+          && last.type in ['add', 'edit', 'delete', 'restore', 'answer']
+          && last.value == value
+          && next().updatedAt == request.time;
+      }
 
       function validAuthor() {
         return !('createdBy' in next()) || isText(next().createdBy, 128);
       }
       function validRecord() {
         return validAuthor()
+          && next().deleted is bool
           && next().amount is number && next().amount >= 0 && next().amount <= 1000000000
           && (next().date == null || (next().date is string && next().date.size() == 10))
           && (next().createdAt == null || (next().createdAt is string && next().createdAt.size() <= 40));
       }
 
+      // Kişi, harcama ve ödeme silinmez, `deleted` ile işaretlenir. Belgeyi gerçekten silmek yalnızca kurucuya
+      // açıktır: oda silinirken ve dönem kapatılırken gerekir.
       match /people/{id} {
         function valid() {
-          return next().keys().hasOnly(['name', 'deleted', 'createdBy']) && validAuthor()
-            && isText(next().name, 200) && next().deleted is bool;
+          return next().keys().hasOnly(['name', 'deleted', 'createdBy', 'history', 'updatedAt']) && validAuthor()
+            && isText(next().name, 200) && next().deleted is bool
+            && traced({ 'name': next().name });
         }
         allow read: if isMember(room());
-        allow delete: if mayDelete();
+        allow delete: if isOwner(room());
         allow create: if mayCreate() && valid();
         allow update: if mayUpdate() && valid();
       }
 
       match /expenses/{id} {
         function valid() {
-          return next().keys().hasOnly(['title', 'amount', 'payers', 'splitMode', 'consumerIds', 'shares', 'date', 'createdAt', 'createdBy'])
+          return next().keys().hasOnly(['title', 'amount', 'payers', 'splitMode', 'consumerIds', 'shares', 'date',
+              'createdAt', 'createdBy', 'carry', 'replaced', 'deleted', 'history', 'updatedAt'])
             && validRecord()
             && next().title is string && next().title.size() <= 1000
             && next().payers is list && next().payers.size() <= 200
             && next().consumerIds is list && next().consumerIds.size() <= 200
             && next().shares is map && next().shares.size() <= 200
-            && next().splitMode in ['equal', 'amount', 'share'];
+            && next().splitMode in ['equal', 'amount', 'share']
+            && traced({
+              'title': next().title, 'amount': next().amount, 'payers': next().payers, 'splitMode': next().splitMode,
+              'consumerIds': next().consumerIds, 'shares': next().shares, 'date': next().date
+            });
+        }
+        // Önceki dönemden devir: yalnızca kurucu ekler, silinip geri alınabilir ama içeriği değişmez.
+        // `replaced`, yerine geçtiği kayıtların id'leri ile kapanış anıdır.
+        function validCarry() {
+          return isOwner(room()) && isText(next().carry, 200)
+            && next().replaced.keys().hasOnly(['ids', 'at']) && next().replaced.ids is list && next().replaced.at == request.time;
+        }
+        function carryKept() {
+          return !resource.data.keys().hasAny(['carry', 'replaced']) && !next().keys().hasAny(['carry', 'replaced'])
+            || isOwner(room()) && next().diff(resource.data).affectedKeys().hasOnly(['deleted', 'history', 'updatedAt']);
         }
         allow read: if isMember(room());
-        allow delete: if mayDelete();
-        allow create: if mayCreate() && valid();
-        allow update: if mayUpdate() && valid();
+        allow delete: if isOwner(room());
+        allow create: if mayCreate() && valid()
+          && (!next().keys().hasAny(['carry', 'replaced']) || validCarry());
+        allow update: if mayUpdate() && carryKept() && valid();
       }
 
       match /payments/{id} {
         function valid() {
-          return next().keys().hasOnly(['fromId', 'toId', 'amount', 'date', 'createdAt', 'createdBy'])
-            && validRecord() && isText(next().fromId, 200) && isText(next().toId, 200);
+          return next().keys().hasOnly(['fromId', 'toId', 'amount', 'date', 'status',
+              'createdAt', 'createdBy', 'deleted', 'history', 'updatedAt'])
+            && validRecord() && isText(next().fromId, 200) && isText(next().toId, 200)
+            && next().get('status', '') in ['', 'pending', 'confirmed', 'rejected']
+            && traced({
+              'fromId': next().fromId, 'toId': next().toId, 'amount': next().amount, 'date': next().date,
+              'status': next().get('status', '')
+            });
+        }
+        function receives(personId) {
+          return room().members[uid()] is map && room().members[uid()].personId == personId;
+        }
+        // Yanıtı yalnızca parayı alan üye verir. Onaylanmış ödemenin içeriği değişirse yeniden onay beklenir.
+        function statusAllowed() {
+          let status = next().get('status', '');
+          return status == 'pending'
+            || (status in ['confirmed', 'rejected'] && receives(next().toId))
+            || (resource == null && status == '' && isAdmin(room()))
+            || (resource != null && status == resource.data.get('status', '')
+              && (status == '' || !next().diff(resource.data).affectedKeys().hasAny(['fromId', 'toId', 'amount', 'date'])));
+        }
+        function answers() {
+          return isMember(room()) && receives(resource.data.toId)
+            && next().diff(resource.data).affectedKeys().hasOnly(['status', 'history', 'updatedAt', 'deleted'])
+            && next().deleted == resource.data.get('deleted', false)
+            && next().get('status', '') in ['confirmed', 'rejected'];
         }
         allow read: if isMember(room());
-        allow delete: if mayDelete();
-        allow create: if mayCreate() && valid();
-        allow update: if mayUpdate() && valid();
+        allow delete: if isOwner(room());
+        allow create: if mayCreate() && valid() && statusAllowed();
+        allow update: if valid() && (answers() || (mayUpdate() && statusAllowed()));
+      }
+
+      // Kapatılmış dönemler: kayıtların kapanış anındaki kopyası. Sonradan değiştirilemez.
+      match /periods/{id} {
+        allow read: if isMember(room());
+        allow delete: if isOwner(room());
+        allow create: if isOwner(room())
+          && next().keys().hasOnly(['name', 'closedAt', 'closedBy', 'data'])
+          && isText(next().name, 60) && next().closedAt == request.time && next().closedBy == uid()
+          && next().data is map;
       }
     }
   }
