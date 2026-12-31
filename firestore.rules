@@ -83,6 +83,11 @@ service cloud.firestore {
 
       function room() { return get(/databases/$(database)/documents/groups/$(groupId)).data; }
 
+      // İstekte bulunan üye, hesaplaşmada bu kişiye mi bağlı?
+      function isMyPerson(personId) {
+        return room().members[uid()] is map && room().members[uid()].personId == personId;
+      }
+
       // Ortak yalnızca kendi eklediği kaydı değiştirebilir ve başkası adına kayıt giremez.
       function mayCreate() {
         return isMember(room()) && (next().get('createdBy', '') == uid() || isAdmin(room()));
@@ -123,14 +128,21 @@ service cloud.firestore {
       // açıktır: oda silinirken ve dönem kapatılırken gerekir.
       match /people/{id} {
         function valid() {
-          return next().keys().hasOnly(['name', 'deleted', 'createdBy', 'history', 'updatedAt']) && validAuthor()
+          return next().keys().hasOnly(['name', 'iban', 'deleted', 'createdBy', 'history', 'updatedAt']) && validAuthor()
             && isText(next().name, 200) && next().deleted is bool
+            && next().get('iban', '') is string && next().get('iban', '').size() <= 34
             && traced({ 'name': next().name });
+        }
+        // Üye, bağlı olduğu kişiyi başkası eklemiş olsa da IBAN'ını yazabilir. İzde numara durmaz: geçmiş silinemez.
+        function editsMyIban() {
+          return isMember(room()) && isMyPerson(id)
+            && next().diff(resource.data).affectedKeys().hasOnly(['iban', 'history', 'updatedAt', 'deleted'])
+            && next().deleted == resource.data.get('deleted', false);
         }
         allow read: if isMember(room());
         allow delete: if isOwner(room());
         allow create: if mayCreate() && valid();
-        allow update: if mayUpdate() && valid();
+        allow update: if (mayUpdate() || editsMyIban()) && valid();
       }
 
       match /expenses/{id} {
@@ -176,20 +188,17 @@ service cloud.firestore {
               'status': next().get('status', '')
             });
         }
-        function receives(personId) {
-          return room().members[uid()] is map && room().members[uid()].personId == personId;
-        }
         // Yanıtı yalnızca parayı alan üye verir. Onaylanmış ödemenin içeriği değişirse yeniden onay beklenir.
         function statusAllowed() {
           let status = next().get('status', '');
           return status == 'pending'
-            || (status in ['confirmed', 'rejected'] && receives(next().toId))
+            || (status in ['confirmed', 'rejected'] && isMyPerson(next().toId))
             || (resource == null && status == '' && isAdmin(room()))
             || (resource != null && status == resource.data.get('status', '')
               && (status == '' || !next().diff(resource.data).affectedKeys().hasAny(['fromId', 'toId', 'amount', 'date'])));
         }
         function answers() {
-          return isMember(room()) && receives(resource.data.toId)
+          return isMember(room()) && isMyPerson(resource.data.toId)
             && next().diff(resource.data).affectedKeys().hasOnly(['status', 'history', 'updatedAt', 'deleted'])
             && next().deleted == resource.data.get('deleted', false)
             && next().get('status', '') in ['confirmed', 'rejected'];
@@ -198,6 +207,19 @@ service cloud.firestore {
         allow delete: if isOwner(room());
         allow create: if mayCreate() && valid() && statusAllowed();
         allow update: if valid() && (answers() || (mayUpdate() && statusAllowed()));
+      }
+
+      // Alışveriş listesi. Geçmişi tutulmaz; her üye ürün ekler, alındı diye işaretler ve siler.
+      match /items/{id} {
+        allow read, delete: if isMember(room());
+        allow create: if isMember(room())
+          && next().keys().hasOnly(['title', 'done', 'doneBy', 'createdBy', 'createdAt'])
+          && isText(next().title, 120) && next().done == false && next().doneBy == ''
+          && next().createdBy == uid()
+          && next().createdAt is string && next().createdAt.size() <= 40;
+        allow update: if isMember(room())
+          && next().diff(resource.data).affectedKeys().hasOnly(['done', 'doneBy'])
+          && next().done is bool && next().doneBy == (next().done ? uid() : '');
       }
 
       // Kapatılmış dönemler: kayıtların kapanış anındaki kopyası. Sonradan değiştirilemez.

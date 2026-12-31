@@ -587,6 +587,7 @@ input[type='date'].control { -webkit-appearance: none; appearance: none; text-al
   font-weight: 500;
 }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .link-btn { flex: none; font-size: .75rem; }
 .chip .icon-btn { border-radius: var(--r-small); }
 .chip .icon { width: .9375rem; height: .9375rem; }
 
@@ -834,7 +835,18 @@ main > .notice { margin-bottom: var(--gap); }
 .row-meta .icon { width: .875rem; height: .875rem; vertical-align: -.125rem; margin-right: .125rem; }
 .row-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.iban { margin-top: .25rem; font-variant-numeric: tabular-nums; }
+.copy-actions { display: flex; flex-wrap: wrap; margin-left: -.5rem; }
+.copy-actions .link-btn { display: inline-flex; align-items: center; gap: .375rem; }
+.copy-actions .icon { width: 1rem; height: 1rem; }
+.row-side > .row-actions { margin-left: auto; }
 .amount { font-weight: 700; font-size: 1.0625rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.item { display: flex; align-items: center; gap: .75rem; min-width: 0; min-height: 2.5rem; cursor: pointer; }
+.item input { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; accent-color: #f97316; }
+.item .row-title, .item .row-meta { display: block; }
+.item:has(input:checked) .row-title { color: var(--muted); font-weight: 500; text-decoration: line-through; }
+#itemForm + .list { margin-top: .875rem; }
 
 .route { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .5rem; font-weight: 600; overflow-wrap: anywhere; }
 .route .icon { color: var(--muted); }

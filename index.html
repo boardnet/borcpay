@@ -30,6 +30,13 @@
   </script>
 </head>
 <body data-tab="ozet">
+  <script>
+    // Son açık sekme, sayfa çizilmeden önce seçilir; Özet bir an görünüp kaybolmaz.
+    try {
+      const tab = localStorage.getItem('BORCPAY_TAB');
+      if (['ozet', 'harcamalar', 'ekle', 'odemeler'].includes(tab)) document.body.dataset.tab = tab;
+    } catch (e) {}
+  </script>
 
   <svg hidden>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
@@ -55,6 +62,9 @@
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8 12 3.5 16.5 8M6 12H4.5v8.5h15V12H18"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10ZM10 20h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.3M6.3 7.3A15.5 15.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.2-1M10 10a3 3 0 0 0 4 4M4 4l16 16"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5Z"/></symbol>
@@ -168,11 +178,34 @@
               <span data-i18n="expenses.draftNote"></span>
               <button id="btnDraftClear" type="button" class="link-btn" data-i18n="actions.clear"></button>
             </div>
+            <div id="boughtNote" class="note draft-note" hidden>
+              <span id="boughtText"></span>
+              <button id="btnBoughtCancel" type="button" class="link-btn" data-i18n="actions.cancel"></button>
+            </div>
             <div id="addFields" class="form"></div>
             <button type="submit" class="btn btn-primary btn-block">
               <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.addExpense"></span>
             </button>
           </form>
+        </section>
+
+        <section id="shoppingPanel" class="panel glass" data-view="ekle" hidden>
+          <div class="panel-head">
+            <h2 data-i18n="shopping.title"></h2>
+            <span id="badgeItemCount" class="badge"></span>
+          </div>
+          <form id="itemForm" class="inline-form">
+            <label for="itemInput" class="sr-only" data-i18n="shopping.inputLabel"></label>
+            <input id="itemInput" class="control" type="text" required maxlength="120" autocomplete="off" data-i18n-placeholder="shopping.placeholder">
+            <button type="submit" class="btn">
+              <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="actions.add"></span>
+            </button>
+          </form>
+          <ul id="itemList" class="list" data-i18n-group="shopping.title"></ul>
+          <div id="itemActions" class="backup-actions">
+            <button id="btnItemsClear" type="button" class="btn" data-i18n="shopping.clear"></button>
+            <button id="btnItemsToExpense" type="button" class="btn" data-i18n="shopping.toExpense"></button>
+          </div>
         </section>
 
         <section id="peoplePanel" class="panel glass" data-view="ozet">
@@ -249,7 +282,10 @@
             </button>
           </div>
           <div class="sub">
-            <h3 data-i18n="settlement.transfersTitle"></h3>
+            <div class="sub-head">
+              <h3 data-i18n="settlement.transfersTitle"></h3>
+              <button id="btnShareTransfers" type="button" class="btn btn-sm"><svg class="icon"><use href="#i-share"/></svg><span data-i18n="share.button"></span></button>
+            </div>
             <ul id="settlementsContainer" class="list"></ul>
           </div>
 
@@ -477,22 +513,43 @@
     </form>
   </dialog>
 
+  <!-- Kişinin IBAN'ı -->
+  <dialog id="ibanModal" class="glass" aria-labelledby="ibanTitle">
+    <form id="ibanForm" class="form">
+      <div class="panel-head">
+        <h2 id="ibanTitle"></h2>
+        <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="field">
+        <label for="ibanInput" data-i18n="iban.label"></label>
+        <input id="ibanInput" class="control" type="text" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-placeholder="iban.placeholder">
+      </div>
+      <p id="ibanNote" class="note"></p>
+      <p id="ibanError" class="note bad" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog data-i18n="actions.close"></button>
+        <button id="btnIbanCopy" type="button" class="btn"><svg class="icon"><use href="#i-copy"/></svg><span data-i18n="iban.copy"></span></button>
+        <button id="btnIbanSave" type="submit" class="btn btn-primary" data-i18n="actions.save"></button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Takma ad ve hesaplaşmadaki kişi -->
   <dialog id="meModal" class="glass" aria-labelledby="meTitle">
     <form id="meForm" class="form">
       <div class="panel-head">
-        <h2 id="meTitle" data-i18n="book.meTitle"></h2>
+        <h2 id="meTitle"></h2>
         <button type="button" class="icon-btn" data-close-dialog data-i18n-label="actions.close"><svg class="icon"><use href="#i-close"/></svg></button>
       </div>
       <div class="field">
-        <label for="meNick" data-i18n="book.nickLabel"></label>
+        <label id="meNickLabel" for="meNick"></label>
         <input id="meNick" class="control" type="text" required maxlength="40" autocomplete="nickname" data-i18n-placeholder="book.nickPlaceholder">
       </div>
       <div class="field">
         <label for="mePerson" data-i18n="book.personLabel"></label>
         <select id="mePerson" class="control" required></select>
       </div>
-      <p class="note" data-i18n="book.meNote"></p>
+      <p id="meNote" class="note"></p>
       <p id="meError" class="note bad" role="alert" hidden></p>
       <div class="dialog-actions">
         <button type="button" class="btn" data-close-dialog data-i18n="actions.cancel"></button>
@@ -665,8 +722,8 @@
       app: {
         title: "BorcPay",
         name: "BorcPay",
-        version: "v2.3 • by Scoffi and Furkna",
-        footer: "BorcPay v2.3 • by Scoffi and Furkna. All rights reserved."
+        version: "v2.4 • by Scoffi and Furkna",
+        footer: "BorcPay v2.4 • by Scoffi and Furkna. All rights reserved."
       },
       actions: {
         undo: "Geri Al",
@@ -722,7 +779,7 @@
         startLabel: "Başlangıç kayıtları",
         startEmpty: "Boş başla",
         startCopy: "Kayıtları kopyala",
-        copyNote: "Bu cihazdaki {records} odaya kopyalanır, cihazdaki kopyanız silinmez. Üyeler hepsini görür. Oda kayıtları Google Firebase sunucularında tutulur.",
+        copyNote: "Bu cihazdaki {records} odaya kopyalanır, cihazdaki kopyanız silinmez. Üyeler, kayıtlı IBAN'lar dahil hepsini görür. Oda kayıtları Google Firebase sunucularında tutulur.",
         emptyNote: "Odanın kurucusu siz olursunuz. Üyeler odadaki bütün kayıtları görür. Oda kayıtları Google Firebase sunucularında tutulur.",
         peopleCount: "{count} kişi",
         createOk: "Odayı Kur",
@@ -740,6 +797,14 @@
         personNone: "Hesaplaşmada yokum",
         meNote: "Seçtiğiniz kişiye göre borcunuz üstte gösterilir ve yeni harcamalarda ödeyen olarak siz seçili gelirsiniz.",
         meSaved: "Bilgileriniz kaydedildi.",
+        memberTitle: "{name}: Üye Bilgileri",
+        memberNickLabel: "Takma adı",
+        memberPersonNew: "+ Yeni kişi olarak ekle",
+        memberPersonNone: "Hesaplaşmada yok",
+        memberNote: "Seçtiğiniz kişiye yapılan ödemeleri bu üye Aldım / Almadım diye yanıtlar. Başka üyeye bağlı bir kişiyi seçerseniz o üyenin bağlantısı kalkar ve ona yeniden sorulur.",
+        memberSaved: "{name} güncellendi.",
+        memberGone: "Bu üye artık odada değil.",
+        memberPersonExists: "Bu isimde bir kişi zaten var. Listeden seçin ya da takma adı değiştirin.",
         nickTaken: "Bu takma adı başka bir üye kullanıyor.",
         personExists: "Bu isimde bir kişi zaten var. Sizseniz listeden seçin, değilseniz takma adınızı değiştirin.",
         you: "Siz",
@@ -851,6 +916,7 @@
         closed: "Dönem kapatıldı, kalan borçlar devredildi",
         types: { add: "{name} eklendi", edit: "{name} değişti", delete: "{name} silindi", restore: "{name} geri getirildi" },
         answers: { confirmed: "{name} onaylandı", rejected: "{name} alınmadı" },
+        ibanChanged: "{name}: IBAN değişti",
         bulk: {
           add: "{count} kayıt birden eklendi", edit: "{count} kayıt birden değişti",
           delete: "{count} kayıt birden silindi", restore: "{count} kayıt birden geri getirildi", answer: "{count} ödeme yanıtlandı"
@@ -948,6 +1014,50 @@
         countBadge: "{count} kişi",
         emptyState: "Henüz kimse eklenmedi. Yukarıdan kişi ekleyerek başlayın.",
         defaultName: "Kişi"
+      },
+      shopping: {
+        title: "Alışveriş Listesi",
+        inputLabel: "Alınacak ürün",
+        placeholder: "Örn: Süt, Ekmek",
+        count: "{count} alınacak",
+        empty: "Liste boş. Eklediğiniz ürünleri odadaki herkes görür.",
+        addedBy: "Ekleyen: {name}",
+        doneBy: "Alan: {name}",
+        remove: "Listeden sil",
+        clear: "Alınanları Temizle",
+        toExpense: "Alınanları Harcamaya Ekle",
+        linked: "Harcama kaydedilince alınan {count} ürün listeden kalkar.",
+        exists: "Bu ürün listede zaten var."
+      },
+      share: {
+        button: "Paylaş",
+        remind: "Hatırlat",
+        remindTitle: "{name} kişisine borcunu hatırlat",
+        toMe: "Merhaba {from}, BorcPay hesabına göre bana {amount} borcunuz görünüyor.",
+        toOther: "Merhaba {from}, BorcPay hesabına göre {to} kişisine {amount} borcunuz görünüyor.",
+        iban: "IBAN: {iban}",
+        summary: "{name} • {date} hesaplaşması:",
+        line: "{from} → {to}: {amount}",
+        copied: "Metin kopyalandı. İstediğiniz sohbete yapıştırın."
+      },
+      iban: {
+        button: "IBAN",
+        add: "+ IBAN",
+        title: "{name}: IBAN",
+        label: "IBAN",
+        placeholder: "TR00 0000 0000 0000 0000 0000 00",
+        note: "Borcu olan, ödeme yaparken buradan kopyalar. Kaldırmak için boş bırakıp kaydedin.",
+        noteGroup: "Odadaki bütün üyeler görür ve ödeme yaparken kopyalayabilir. Kaldırmak için boş bırakıp kaydedin.",
+        noteReadOnly: "Bu IBAN'ı kişinin kendisi, onu ekleyen üye ya da adminler değiştirebilir.",
+        copy: "IBAN'ı kopyala",
+        copyAmount: "Tutarı kopyala",
+        copied: "IBAN kopyalandı.",
+        amountCopied: "Tutar kopyalandı.",
+        copyFailed: "Kopyalanamadı. Metni elle seçip kopyalayın.",
+        invalid: "IBAN geçersiz. Harf ve rakamları kontrol edin.",
+        badLength: "TR ile başlayan IBAN 26 karakter olmalı, siz {count} karakter yazdınız.",
+        saved: "{name} için IBAN kaydedildi.",
+        removed: "{name} için IBAN kaldırıldı."
       },
       expenses: {
         title: "Yeni Harcama",
@@ -1186,8 +1296,11 @@
     // Kayıtlar sonradan geldiği için tarayıcının geri getirdiği eski konum yanlış yeri gösterir; hep üstten açılır.
     history.scrollRestoration = 'manual';
 
+    const TAB_KEY = 'BORCPAY_TAB'; // Açılışta <body> başındaki betik okur.
+
     function setTab(tab) {
       document.body.dataset.tab = tab;
+      try { localStorage.setItem(TAB_KEY, tab); } catch (e) {}
       document.querySelectorAll('.tabs [data-tab-to]').forEach(btn => {
         if (btn.dataset.tabTo === tab) btn.setAttribute('aria-current', 'page');
         else btn.removeAttribute('aria-current');
@@ -1379,6 +1492,24 @@
     // Kaydı ekleyen üye; yalnızca oda kayıtlarında bulunur.
     const authorOf = ({ createdBy }) => (typeof createdBy === 'string' && createdBy ? { createdBy } : {});
 
+    // --- IBAN ---
+    // Boşluksuz ve büyük harfle saklanır, ekranda dörderli yazılır.
+    const cleanIban = (text) => String(text || '').replace(/[\s.\-\u200b-\u200f\u202a-\u202e]/g, '').toUpperCase();
+    const formatIban = (iban) => iban.replace(/(.{4})(?=.)/g, '$1 ');
+
+    // Uluslararası denetim: ilk dört karakter sona alınır, harfler sayıya çevrilir, 97'ye bölümden kalan 1 olmalıdır.
+    function isIban(iban) {
+      if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban) || (iban.startsWith('TR') && !/^TR\d{24}$/.test(iban))) return false;
+      const digits = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, letter => letter.charCodeAt(0) - 55);
+      return [...digits].reduce((rest, digit) => (rest * 10 + Number(digit)) % 97, 0) === 1;
+    }
+
+    // Geçerli IBAN'ı olan kişide bulunan alan.
+    function ibanOf({ iban }) {
+      const clean = cleanIban(iban);
+      return isIban(clean) ? { iban: clean } : {};
+    }
+
     const list = (value) => (Array.isArray(value) ? value : []).filter(item => item && typeof item === 'object');
 
     const PAYMENT_STATUSES = ['pending', 'confirmed', 'rejected'];
@@ -1406,7 +1537,7 @@
     function normalizeState(data) {
       const people = list(data && data.people)
         .filter(p => p.id && p.name)
-        .map(p => ({ id: String(p.id), name: String(p.name), ...authorOf(p) }));
+        .map(p => ({ id: String(p.id), name: String(p.name), ...ibanOf(p), ...authorOf(p) }));
       const known = new Set(people.map(p => p.id));
 
       return {
@@ -1648,6 +1779,7 @@
         : state.people.map(p => `
             <div class="chip">
               <span>${escapeHtml(p.name)}</span>
+              ${p.iban || canEditIban(p) ? `<button type="button" class="link-btn" data-iban="${escapeHtml(p.id)}" aria-label="${escapeHtml(t(I18N.iban.title, { name: p.name }))}">${escapeHtml(p.iban ? I18N.iban.button : I18N.iban.add)}</button>` : ''}
               ${canRemovePerson(p) ? actionButton('data-remove-person', p.id, `${I18N.actions.removePersonTitle}: ${p.name}`, 'close', 'danger') : ''}
             </div>`).join(''));
 
@@ -1763,8 +1895,24 @@
       </p>`;
     }
 
+    // Alacaklının IBAN'ı ve banka uygulamasına yapıştırılacak bilgiler.
+    function ibanHtml({ toId, amount }) {
+      const { iban } = state.people.find(p => p.id === toId) || {};
+      if (!iban) return '';
+      const copy = (kind, value, label) =>
+        `<button type="button" class="link-btn" data-copy="${escapeHtml(value)}" data-copy-kind="${kind}">${icon('copy')}${escapeHtml(label)}</button>`;
+      return `
+        <p class="row-meta iban">${escapeHtml(formatIban(iban))}</p>
+        <p class="copy-actions">
+          ${copy('iban', iban, I18N.iban.copy)}
+          ${copy('amount', fromKurus(amount).toFixed(2).replace('.', ','), I18N.iban.copyAmount)}
+        </p>`;
+    }
+
     function renderTransfers(transfers) {
       const container = $('settlementsContainer');
+      const me = myPersonId();
+      $('btnShareTransfers').hidden = transfers.length === 0;
       if (transfers.length === 0) {
         container.innerHTML = state.expenses.some(isCountable) || state.payments.length > 0
           ? `<li class="note good">${escapeHtml(I18N.settlement.transfersSettled)}</li>`
@@ -1776,10 +1924,14 @@
         const payTitle = escapeHtml(t(I18N.actions.payTitle, { from: personName(fromId), to: personName(toId) }));
         return `
           <li class="row">
-            ${routeHtml(fromId, toId, I18N.settlement.willPayText)}
+            <div class="row-main">
+              ${routeHtml(fromId, toId, I18N.settlement.willPayText)}
+              ${ibanHtml({ toId, amount })}
+            </div>
             <div class="row-side">
               <span class="amount">${showMoney(fromKurus(amount))}</span>
               <span class="row-actions">
+                ${fromId === me ? '' : `<button type="button" class="icon-btn" data-remind ${data} title="${escapeHtml(I18N.share.remind)}" aria-label="${escapeHtml(t(I18N.share.remindTitle, { name: personName(fromId) }))}">${icon('bell')}</button>`}
                 <button type="button" class="btn btn-sm" data-download-invoice ${data} title="${escapeHtml(I18N.actions.downloadInvoiceTitle)}">${icon('file')}${escapeHtml(I18N.actions.downloadInvoice)}</button>
                 <button type="button" class="btn btn-sm btn-primary" data-pay ${data} title="${payTitle}">${escapeHtml(I18N.actions.pay)}</button>
               </span>
@@ -1919,6 +2071,7 @@
       renderTransfers(transfers);
       renderPayments();
       renderRecent();
+      renderShopping();
       if ($('ledgerModal').open) renderLedger();
       renderBackup();
       updateUndoRedoButtons();
@@ -2304,6 +2457,90 @@
       commit(t(I18N.messages.personDeleted, { name }), '🗑️');
     }
 
+    async function copyText(text, message) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(message, '📋');
+        return true;
+      } catch (err) {
+        return false; // Panoya erişim yok (izin verilmedi ya da tarayıcı desteklemiyor).
+      }
+    }
+
+    // Telefonda paylaşım menüsünü (WhatsApp vb.) açar, menüsü olmayan tarayıcıda metni kopyalar.
+    // Kopyalanamadıysa false döner.
+    async function shareText({ text, url }, copiedMessage) {
+      if (!navigator.share) return copyText(url || text, copiedMessage);
+      try {
+        await navigator.share({ text, ...(url && { url }) });
+      } catch (err) { /* Kullanıcı paylaşmaktan vazgeçti. */ }
+      return true;
+    }
+
+    // Paylaşılan metinler, tutarlar ekranda gizliyken de gerçek tutarı taşır. Davet bağlantısı eklenmez.
+    async function shareMessage(text) {
+      if (!await shareText({ text }, I18N.share.copied)) showToast(I18N.iban.copyFailed, '⚠️');
+    }
+
+    function remind({ from, to, amount }) {
+      const { iban } = state.people.find(p => p.id === to) || {};
+      const template = to === myPersonId() ? I18N.share.toMe : I18N.share.toOther;
+      shareMessage([
+        t(template, { from: personName(from), to: personName(to), amount: formatMoney(Number(amount)) }),
+        iban ? t(I18N.share.iban, { iban: formatIban(iban) }) : ''
+      ].filter(Boolean).join('\n'));
+    }
+
+    $('btnShareTransfers').addEventListener('click', () => {
+      const lines = calculateSettlement().transfers.map(({ fromId, toId, amount }) =>
+        t(I18N.share.line, { from: personName(fromId), to: personName(toId), amount: formatMoney(fromKurus(amount)) }));
+      const name = groupInfo ? groupInfo.name : 'BorcPay';
+      shareMessage([t(I18N.share.summary, { name, date: formatDate(todayStr()) }), ...lines].join('\n'));
+    });
+
+    let ibanPersonId = '';
+
+    function openIbanModal(personId) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      const editable = canEditIban(person);
+      ibanPersonId = personId;
+      $('ibanTitle').textContent = t(I18N.iban.title, { name: person.name });
+      $('ibanInput').value = formatIban(person.iban || '');
+      $('ibanInput').readOnly = !editable;
+      $('ibanNote').textContent = !editable ? I18N.iban.noteReadOnly : groups.active ? I18N.iban.noteGroup : I18N.iban.note;
+      $('btnIbanCopy').hidden = !person.iban;
+      $('btnIbanSave').hidden = !editable;
+      $('ibanError').hidden = true;
+      $('ibanModal').showModal();
+    }
+
+    $('btnIbanCopy').addEventListener('click', async () => {
+      const copied = await copyText(cleanIban($('ibanInput').value), I18N.iban.copied);
+      if (!copied) $('ibanInput').select(); // Elle kopyalanabilsin.
+    });
+
+    $('ibanForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const person = state.people.find(p => p.id === ibanPersonId);
+      if (!person || !canEditIban(person)) {
+        $('ibanModal').close();
+        showToast(person ? I18N.book.noPermission : I18N.messages.recordGone, '⚠️');
+        return;
+      }
+      const iban = cleanIban($('ibanInput').value);
+      if (iban && !isIban(iban)) {
+        showFieldError($('ibanError'), iban.startsWith('TR') && iban.length !== 26 ? t(I18N.iban.badLength, { count: iban.length }) : I18N.iban.invalid);
+        return;
+      }
+      $('ibanModal').close();
+      if (iban === (person.iban || '')) return;
+      beginChange();
+      if (iban) person.iban = iban;
+      else delete person.iban;
+      commit(t(iban ? I18N.iban.saved : I18N.iban.removed, { name: person.name }), '🏦');
+    });
+
     // --- HARCAMALAR ---
     // Ekleme formu ve düzenleme penceresinin ortak alanları.
     function createExpenseFields(mount, prefix) {
@@ -2540,6 +2777,7 @@
       addFields.reset();
       storeDraft(null);
       $('draftNote').hidden = true;
+      linkItems([]);
     });
 
     $('expenseForm').addEventListener('submit', (e) => {
@@ -2562,7 +2800,111 @@
       storeDraft(null);
       $('draftNote').hidden = true;
       commit(I18N.messages.expenseSaved, '🧾');
+      clearLinkedItems();
       if (narrowScreen.matches) setTab('harcamalar');
+    });
+
+    // --- ALIŞVERİŞ LİSTESİ ---
+    // Yalnızca odada bulunur. Kayıtlardan ayrıdır: geri alma, geçmiş, yedek ve dönem kapatma onu kapsamaz.
+    let linkedItems = []; // Formdaki harcamaya eklenen ürünlerin id'leri; harcama kaydedilince silinirler.
+
+    const shoppingItems = () => (groupInfo && groupInfo.items) || [];
+    const boughtItems = () => shoppingItems().filter(item => item.done);
+
+    function itemRow(item) {
+      const S = I18N.shopping;
+      const meta = item.done ? t(S.doneBy, { name: traceAuthor(item.doneBy) }) : t(S.addedBy, { name: traceAuthor(item.createdBy) });
+      return `
+        <li class="row compact">
+          <label class="item">
+            <input type="checkbox" data-item="${escapeHtml(item.id)}" ${item.done ? 'checked' : ''}>
+            <span class="row-main">
+              <span class="row-title">${escapeHtml(item.title)}</span>
+              <span class="row-meta">${escapeHtml(meta)}</span>
+            </span>
+          </label>
+          ${actionButton('data-remove-item', item.id, `${S.remove}: ${item.title}`, 'trash', 'danger')}
+        </li>`;
+    }
+
+    function renderShopping() {
+      const S = I18N.shopping;
+      const items = shoppingItems();
+      const bought = boughtItems();
+      $('shoppingPanel').hidden = !groupInfo || !groupInfo.items;
+      $('badgeItemCount').textContent = t(S.count, { count: items.length - bought.length });
+      $('itemActions').hidden = bought.length === 0;
+      // İşaretlenen satır aşağı taşınır; klavyeyle gezen, kaldığı kutuda kalsın.
+      const focused = document.activeElement.dataset.item;
+      setHtml($('itemList'), items.length === 0 ? emptyHtml(S.empty)
+        : [...items.filter(item => !item.done), ...bought].map(itemRow).join(''));
+      if (focused && !document.activeElement.dataset.item) {
+        const box = [...$('itemList').querySelectorAll('[data-item]')].find(el => el.dataset.item === focused);
+        if (box) box.focus({ preventScroll: true });
+      }
+      if (linkedItems.length > 0) linkItems(linkedItems);
+    }
+
+    // Bu arada silinen ya da işareti kaldırılan ürün harcamadan ayrılır.
+    function linkItems(ids) {
+      linkedItems = boughtItems().map(item => item.id).filter(id => ids.includes(id));
+      $('boughtNote').hidden = linkedItems.length === 0;
+      $('boughtText').textContent = t(I18N.shopping.linked, { count: linkedItems.length });
+    }
+
+    // Liste yazmaları beklenmez: çevrimdışıyken ekranda hemen görünür, bağlanınca gönderilir.
+    function writeItems(promise) {
+      promise.catch(err => {
+        console.error('Alışveriş listesi yazılamadı:', err);
+        showToast(I18N.book.writeFailed, '⚠️');
+      });
+    }
+
+    function clearLinkedItems() {
+      if (linkedItems.length === 0) return;
+      writeItems(GroupSync.removeItems(groups.active, linkedItems));
+      linkItems([]);
+    }
+
+    $('itemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = $('itemInput').value.trim();
+      if (!title) return;
+      if (shoppingItems().some(item => !item.done && sameName(item.title, title))) {
+        showToast(I18N.shopping.exists, '⚠️');
+        return;
+      }
+      $('itemInput').value = '';
+      writeItems(GroupSync.addItem(groups.active, title));
+    });
+
+    $('itemList').addEventListener('change', (e) => {
+      if (e.target.dataset.item) writeItems(GroupSync.setItemDone(groups.active, e.target.dataset.item, e.target.checked));
+    });
+
+    $('itemList').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-remove-item]');
+      if (button) writeItems(GroupSync.removeItems(groups.active, [button.dataset.removeItem]));
+    });
+
+    $('btnItemsClear').addEventListener('click', () => {
+      writeItems(GroupSync.removeItems(groups.active, boughtItems().map(item => item.id)));
+    });
+
+    $('btnItemsToExpense').addEventListener('click', () => {
+      const title = boughtItems().map(item => item.title).join(', ');
+      const max = $('add-title').maxLength;
+      $('add-title').value = title.length > max ? `${title.slice(0, max - 1)}…` : title;
+      linkItems(boughtItems().map(item => item.id));
+      storeDraft(addFields.save());
+      $('add-amount').focus();
+    });
+
+    $('btnBoughtCancel').addEventListener('click', () => {
+      linkItems([]);
+      $('add-title').value = '';
+      storeDraft(addFields.save());
+      $('add-title').focus();
     });
 
     function openEditModal(expenseId) {
@@ -2729,7 +3071,8 @@
         if (current.carry) return current;
         const { createdBy, status, ...content } = current;
         const isSame = canonical(content) === canonical(record);
-        return { ...record, ...authorOf(current), ...(status && { status: isSame ? status : 'pending' }) };
+        // Eski yedekte IBAN yoktur; şimdiki IBAN silinmesin.
+        return { ...record, ...(current.iban && !record.iban && { iban: current.iban }), ...authorOf(current), ...(status && { status: isSame ? status : 'pending' }) };
       })]));
       // Korunan devirde adı geçen kişi yedekte olmayabilir.
       const carried = new Set(next.expenses.filter(exp => exp.carry).flatMap(exp => [...exp.consumerIds, ...exp.payers.map(p => p.id)]));
@@ -2838,7 +3181,11 @@
     const mayChange = (record) => hasRole(record.carry ? 'owner' : 'admin') || (Boolean(groupInfo) && record.createdBy === groupInfo.uid);
     // Devir düzenlenemez; yalnızca kurucunun sıfırlaması ya da yedek yüklemesiyle kalkar.
     const canEdit = (record) => !record.carry && mayChange(record);
-    const mayApply = (changes) => changes.every(({ before, after }) => [before, after].filter(Boolean).every(mayChange));
+    // Üye, bağlı olduğu kişiyi başkası eklemiş olsa da IBAN'ını değiştirebilir.
+    const canEditIban = (person) => mayChange(person) || person.id === myPersonId();
+    const isMyIbanChange = ({ col, before, after }) => col === 'people' && Boolean(before && after) && after.id === myPersonId()
+      && canonical({ ...before, iban: '' }) === canonical({ ...after, iban: '' });
+    const mayApply = (changes) => changes.every(change => isMyIbanChange(change) || [change.before, change.after].filter(Boolean).every(mayChange));
     const isUsed = (personId) => state.payments.some(pay => pay.fromId === personId || pay.toId === personId)
       || state.expenses.some(exp => exp.consumerIds.includes(personId) || exp.payers.some(p => p.id === personId));
     // Ortak, yanlış yazdığı kişiyi hiçbir kayıtta geçmiyorsa silebilir.
@@ -2931,6 +3278,7 @@
         closeGroup = GroupSync.open(id, onGroupChange, onGroupError);
       }
       addFields.reset();
+      linkItems([]);
       renderBook();
       render();
       if (!id) restoreDraft();
@@ -2971,7 +3319,7 @@
       state = emptyState();
       resetNews();
       clearHistory();
-      ['menuModal', 'ledgerModal', 'roomModal', 'historyModal', 'periodModal', 'archiveModal', 'meModal', 'editModal', 'paymentModal', 'confirmDialog'].forEach(id => $(id).close());
+      ['menuModal', 'ledgerModal', 'roomModal', 'historyModal', 'periodModal', 'archiveModal', 'meModal', 'ibanModal', 'editModal', 'paymentModal', 'confirmDialog'].forEach(id => $(id).close());
       renderBook();
       render();
     }
@@ -3114,21 +3462,33 @@
     // --- TAKMA AD VE KİŞİ ---
     const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
 
-    function openMeModal() {
-      const { me, members } = groupInfo;
-      const nick = me.name || groups.nick;
-      const takenBy = (personId) => members.find(m => m.uid !== me.uid && m.personId === personId);
+    let editedUid = ''; // Penceredeki üye: siz ya da kurucuysanız başka bir üye.
+
+    const linkedMember = (personId, exceptUid) => groupInfo.members.find(m => m.uid !== exceptUid && m.personId === personId);
+
+    // Kurucu, başka üyenin takma adını ve kişisini de aynı pencereden değiştirir.
+    function openMeModal(member = groupInfo.me) {
+      const B = I18N.book;
+      const isMe = member.uid === groupInfo.uid;
+      const nick = member.name || (isMe ? groups.nick : '');
+      const takenBy = (personId) => linkedMember(personId, member.uid);
+      editedUid = member.uid;
+      $('meTitle').textContent = isMe ? B.meTitle : t(B.memberTitle, { name: memberName(member) });
+      $('meNickLabel').textContent = isMe ? B.nickLabel : B.memberNickLabel;
+      $('meNick').autocomplete = isMe ? 'nickname' : 'off';
+      $('meNote').textContent = isMe ? B.meNote : B.memberNote;
       $('meNick').value = nick;
       $('mePerson').innerHTML = `<option value="" disabled>${escapeHtml(I18N.book.personPrompt)}</option>` +
         state.people.map(p => {
           const other = takenBy(p.id);
           const label = other ? t(I18N.book.personTaken, { name: p.name, nick: other.name || I18N.book.unnamed }) : p.name;
-          return `<option value="${escapeHtml(p.id)}" ${other ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
+          return `<option value="${escapeHtml(p.id)}" ${other && !hasRole('owner') ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
         }).join('') +
-        `<option value="new">${escapeHtml(I18N.book.personNew)}</option>` +
-        `<option value="${NO_PERSON}">${escapeHtml(I18N.book.personNone)}</option>`;
+        `<option value="new">${escapeHtml(isMe ? B.personNew : B.memberPersonNew)}</option>` +
+        `<option value="${NO_PERSON}">${escapeHtml(isMe ? B.personNone : B.memberPersonNone)}</option>`;
       const namesake = state.people.find(p => sameName(p.name, nick) && !takenBy(p.id));
-      $('mePerson').value = myPersonId() || (me.personId === NO_PERSON ? NO_PERSON
+      const linked = state.people.find(p => p.id === member.personId);
+      $('mePerson').value = linked ? linked.id : (member.personId === NO_PERSON ? NO_PERSON
         : namesake ? namesake.id : state.people.length === 0 ? 'new' : '');
       $('meError').hidden = true;
       $('meModal').showModal();
@@ -3146,25 +3506,35 @@
       const name = $('meNick').value.trim();
       const choice = $('mePerson').value;
       if (!name || !choice) return;
-      if (groupInfo.members.some(m => m.uid !== groupInfo.uid && sameName(m.name, name))) {
+      const member = groupInfo.members.find(m => m.uid === editedUid);
+      if (!member) {
+        showFieldError($('meError'), I18N.book.memberGone);
+        return;
+      }
+      const isMe = member.uid === groupInfo.uid;
+      if (groupInfo.members.some(m => m.uid !== member.uid && sameName(m.name, name))) {
         showFieldError($('meError'), I18N.book.nickTaken);
         return;
       }
       if (choice === 'new' && state.people.some(p => sameName(p.name, name))) {
-        showFieldError($('meError'), I18N.book.personExists);
+        showFieldError($('meError'), isMe ? I18N.book.personExists : I18N.book.memberPersonExists);
         return;
       }
       const person = choice === 'new' ? { id: generateId(), name, ...author() } : null;
+      const unlink = person || choice === NO_PERSON ? undefined : linkedMember(choice, member.uid);
+      const message = isMe ? I18N.book.meSaved : t(I18N.book.memberSaved, { name });
       runInDialog(e.target, $('meError'), { 'permission-denied': I18N.book.noPermission }, async () => {
-        await GroupSync.updateMember(groups.active, { ...groupInfo.me, name, personId: person ? person.id : choice });
-        groups.nick = name;
-        saveGroups();
+        await GroupSync.updateMember(groups.active, { ...member, name, personId: person ? person.id : choice }, unlink);
+        if (isMe) {
+          groups.nick = name;
+          saveGroups();
+        }
         if (person) {
           beginChange();
           state.people.push(person);
-          commit(I18N.book.meSaved, '👤');
+          commit(message, '👤');
         } else {
-          showToast(I18N.book.meSaved, '👤');
+          showToast(message, '👤');
         }
       });
     });
@@ -3179,6 +3549,7 @@
         `<button type="button" class="btn btn-sm ${cls}" data-member-action="${action}" data-uid="${escapeHtml(member.uid)}">${escapeHtml(label)}</button>`;
       const actions = isMe ? [button('me', B.editMe)]
         : hasRole('owner') ? [
+          button('edit', B.editMe),
           member.role === 'admin' ? button('removeAdmin', B.removeAdmin) : button('makeAdmin', B.makeAdmin),
           button('transfer', B.transfer),
           button('kick', B.kick, 'btn-danger')
@@ -3229,7 +3600,8 @@
 
       switch (button.dataset.memberAction) {
         case 'me':
-          openMeModal();
+        case 'edit':
+          openMeModal(member);
           break;
         case 'makeAdmin':
           runRoomAction(() => GroupSync.updateMember(room, { ...member, name, role: 'admin' }), t(B.madeAdmin, { name }), '⭐');
@@ -3259,19 +3631,8 @@
     });
 
     $('btnSendInvite').addEventListener('click', async () => {
-      const url = $('inviteLink').value;
-      if (navigator.share) {
-        try {
-          await navigator.share({ text: t(I18N.book.inviteText, { name: groupInfo.name }), url });
-        } catch (err) { /* Kullanıcı paylaşmaktan vazgeçti. */ }
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        showToast(I18N.book.copied, '🔗');
-      } catch (err) {
-        $('inviteLink').select(); // Panoya erişim yoksa elle kopyalanabilsin.
-      }
+      const invite = { text: t(I18N.book.inviteText, { name: groupInfo.name }), url: $('inviteLink').value };
+      if (!await shareText(invite, I18N.book.copied)) $('inviteLink').select(); // Elle kopyalanabilsin.
     });
 
     $('btnRenew').addEventListener('click', async () => {
@@ -3431,6 +3792,8 @@
           [H.fields.route, `${personName(v.fromId)} → ${personName(v.toId)}`], [H.fields.amount, showMoney(v.amount)], [H.fields.date, formatDate(v.date)]
         ] })
       }[col];
+      // Kişinin adı değiştirilemez; adı aynı kalan değişiklik IBAN'dır. Numarası geçmişe yazılmaz.
+      if (col === 'people' && type === 'edit') return { title: t(H.ibanChanged, { name: value.name }), details: [] };
       const now = view(value);
       const title = t(type === 'answer' ? H.answers[value.status] : H.types[type], { name: now.name });
       if (type !== 'edit' || !previous) return { title, details: value.amount === undefined ? [] : [showMoney(value.amount)] };
@@ -3848,6 +4211,14 @@
         generateInvoicePdf(btn.dataset.from, btn.dataset.to, btn.dataset.amount);
       } else if ((btn = target('data-pay'))) {
         openPaymentModal({ fromId: btn.dataset.from, toId: btn.dataset.to, amount: btn.dataset.amount });
+      } else if ((btn = target('data-remind'))) {
+        remind(btn.dataset);
+      } else if ((btn = target('data-iban'))) {
+        openIbanModal(btn.dataset.iban);
+      } else if ((btn = target('data-copy'))) {
+        const { copy, copyKind } = btn.dataset;
+        copyText(copy, copyKind === 'iban' ? I18N.iban.copied : I18N.iban.amountCopied)
+          .then(copied => { if (!copied) showToast(I18N.iban.copyFailed, '⚠️'); });
       } else if ((btn = target('data-edit-payment'))) {
         openPaymentModal(state.payments.find(pay => pay.id === btn.dataset.editPayment));
       } else if ((btn = target('data-remove-payment'))) {
@@ -3896,6 +4267,7 @@
     // --- BAŞLANGIÇ ---
     initStaticLocales();
     renderHideButton();
+    setTab(document.body.dataset.tab);
     refreshDateFields();
     openBook(groups.active);
     handleInviteLink();
@@ -3906,7 +4278,7 @@
     // --- YENİ SÜRÜM BİLDİRİMİ ---
     // Yayındaki sayfanın kodu açık olandan farklıysa yenileme önerilir. Sürüm numarasına bakılmaz.
     // Yalnızca styles.css ya da sync.js değiştiyse fark edilmesi için aşağıdaki tarih de değiştirilmelidir.
-    // Yayın: 2026-12-27
+    // Yayın: 2026-12-29
     const OWN_CODE = document.currentScript.textContent;
     const UPDATE_CHECK_MS = 15 * 60 * 1000;
     let lastUpdateCheck = navigator.onLine ? Date.now() : 0; // Bağlantı varken açılan sayfa zaten günceldir.

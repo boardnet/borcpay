@@ -3,6 +3,7 @@
 // Yapı:  groups/{oda}                        ad, davet kodu, kurucu (owner), üyeler
 //        groups/{oda}/people|expenses|payments/{kayıt}
 //        groups/{oda}/periods/{dönem}        kapatılmış dönemin kayıtlarının kopyası
+//        groups/{oda}/items/{ürün}           alışveriş listesi; geçmişi, geri alması ve yedeği yoktur
 //        users/{kullanıcı}                   hesabı olanların oda listesi
 // Her kayıt ayrı belgedir: iki kişi aynı anda giriş yapınca birbirini ezmez.
 // Kayıt belgesinde arayüzün gördüğü alanlara ek olarak şunlar durur: `deleted` (silinen kayıt yalnızca işaretlenir),
@@ -140,6 +141,9 @@ const GroupSync = (() => {
     // Yanıtlanmış ödeme, durumu belirtilmeden değiştirilirse yeniden yanıt bekler.
     if (col === 'payments' && old && old.status && !content.status) content.status = 'pending';
     const fields = { ...trackedFields(app, col, content, { type, at, old }), deleted: !value };
+    // IBAN değişiklik izine girmez, çünkü geçmiş silinemez. Kişi silinince IBAN'ı da silinir.
+    const iban = (value && value.iban) || '';
+    if (col === 'people' && (iban || (old && old.iban))) fields.iban = iban;
     if (old) {
       batch.update(ref, fields);
       return;
@@ -246,7 +250,7 @@ const GroupSync = (() => {
   async function remove(roomId) {
     const app = await withTimeout(start());
     const { sdk, db } = app;
-    for (const col of [...COLLECTIONS, 'periods']) {
+    for (const col of ['items', 'periods', ...COLLECTIONS]) {
       const { docs } = await withTimeout(sdk.getDocs(sdk.collection(roomRef(app, roomId), col)));
       for (let i = 0; i < docs.length; i += BATCH_SIZE) {
         const batch = sdk.writeBatch(db);
@@ -258,9 +262,39 @@ const GroupSync = (() => {
     remember(app, roomId, null);
   }
 
+  // --- ALIŞVERİŞ LİSTESİ ---
+  const itemsRef = (app, roomId) => app.sdk.collection(roomRef(app, roomId), 'items');
+
+  async function addItem(roomId, title) {
+    const app = await start();
+    await app.sdk.setDoc(app.sdk.doc(itemsRef(app, roomId)), {
+      title, done: false, doneBy: '', createdBy: app.uid, createdAt: new Date().toISOString()
+    });
+  }
+
+  async function setItemDone(roomId, id, done) {
+    const app = await start();
+    await app.sdk.updateDoc(app.sdk.doc(itemsRef(app, roomId), id), { done, doneBy: done ? app.uid : '' });
+  }
+
+  async function removeItems(roomId, ids) {
+    const app = await start();
+    const commits = [];
+    for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+      const batch = app.sdk.writeBatch(app.db);
+      ids.slice(i, i + BATCH_SIZE).forEach(id => batch.delete(app.sdk.doc(itemsRef(app, roomId), id)));
+      commits.push(batch.commit());
+    }
+    await Promise.all(commits);
+  }
+
   const rename = (roomId, name) => updateRoom(roomId, () => ({ name }));
   const renewInvite = (roomId) => updateRoom(roomId, () => ({ invite: newInviteCode() }));
-  const updateMember = (roomId, member) => updateRoom(roomId, () => ({ [`members.${member.uid}`]: memberField(member) }));
+  // unlink: kişi bağlantısı aynı işlemde boşaltılacak üye (kurucu, onun kişisini başkasına verdiğinde).
+  const updateMember = (roomId, member, unlink) => updateRoom(roomId, () => ({
+    [`members.${member.uid}`]: memberField(member),
+    ...(unlink && { [`members.${unlink.uid}`]: memberField({ ...unlink, personId: '' }) })
+  }));
   // Davet kodu aynı anda yenilenir, böylece çıkarılan kişi eski bağlantıyla dönemez.
   const kick = (roomId, uid) => updateRoom(roomId, ({ sdk }) => ({ [`members.${uid}`]: sdk.deleteField(), invite: newInviteCode() }));
   // Eski kurucunun üye kaydı zaten 'admin' olduğundan devirden sonra admin kalır.
@@ -352,13 +386,15 @@ const GroupSync = (() => {
     }));
   }
 
-  // Odayı dinler. onChange({ uid, name, invite, hasOwner, members, data, trail, status }) her değişiklikte çağrılır.
+  // Odayı dinler. onChange({ uid, name, invite, hasOwner, members, data, trail, items, status }) her değişiklikte çağrılır.
+  // items: alışveriş listesi, ekleniş sırasıyla. Henüz gelmediyse ya da okunamıyorsa null'dır.
   // status: 'live' | 'sending' | 'offline'. Dönen işlev dinlemeyi bırakır.
   function open(groupId, onChange, onError) {
     let closed = false;
     let queued = false;
     let app = null;
     let remembered = null;
+    let items = null;
     const docs = {};
     const stops = [];
     opened = { id: groupId, docs };
@@ -383,8 +419,13 @@ const GroupSync = (() => {
       const rows = readRows(docs);
       onChange({
         uid: app.uid, name: room.name, invite: room.invite, hasOwner: Boolean(room.owner),
-        members: memberList(room), data: assemble(rows), trail: trailOf(rows), status
+        members: memberList(room), data: assemble(rows), trail: trailOf(rows), items, status
       });
+    }
+
+    // Aynı işlemin birden çok koleksiyondaki parçaları tek seferde çizilir.
+    function emitSoon() {
+      if (!queued) { queued = true; setTimeout(emit); }
     }
 
     start().then((started) => {
@@ -393,12 +434,20 @@ const GroupSync = (() => {
       const { sdk, db } = app;
       const listen = (key, ref) => stops.push(sdk.onSnapshot(ref, { includeMetadataChanges: true }, (snapshot) => {
         docs[key] = snapshot;
-        // Aynı işlemin birden çok koleksiyondaki parçaları tek seferde çizilir.
-        if (!queued) { queued = true; setTimeout(emit); }
+        emitSoon();
       }, fail));
       const group = sdk.doc(db, 'groups', groupId);
       listen('group', group);
       COLLECTIONS.forEach(col => listen(col, sdk.collection(group, col)));
+      // Liste okunamazsa (ör. yeni kurallar henüz yayımlanmadıysa) oda yine de açılır.
+      stops.push(sdk.onSnapshot(itemsRef(app, groupId), ({ docs: found }) => {
+        items = found.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        emitSoon();
+      }, (err) => {
+        console.error('Alışveriş listesi okunamadı', err);
+        items = null;
+        emitSoon();
+      }));
     }).catch(fail);
 
     return close;
@@ -518,6 +567,7 @@ const GroupSync = (() => {
 
   return {
     create, join, leave, forget, remove, rename, renewInvite, updateMember, kick, transfer, claim, write, answer, open,
+    addItem, setItemDone, removeItems,
     periods, closePeriod,
     account, rooms, createAccount, signIn, resetPassword, signOut, deleteAccount
   };
