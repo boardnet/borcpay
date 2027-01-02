@@ -8,16 +8,22 @@
   "theme_color": "#070414",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "icons/bp-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "logo.png",
-      "sizes": "1200x1200",
+      "src": "icons/bp-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icons/bp-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

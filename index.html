@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="styles.css">
   <script src="sync.js"></script>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link id="favicon" rel="icon" type="image/png" href="icons/bp-192.png">
+  <link rel="apple-touch-icon" href="icons/bp-apple-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script>
@@ -79,7 +79,14 @@
   <header class="topbar glass">
     <div class="topbar-inner wrap">
       <div class="brand">
-        <img src="icon-192.png" alt="" width="40" height="40">
+        <img id="logo" src="icons/bp-192.png" alt="" width="40" height="40">
+        <script>
+          // Mevsimlik logo: süresi dolunca kalıcı logo kendiliğinden geri gelir. Ana ekran simgesi değişmez, çünkü
+          // yüklü uygulamada simge değiştirmek kullanıcıdan onay ya da yeniden ekleme ister.
+          if (new Date() < new Date(2027, 1, 1)) {
+            document.getElementById('logo').src = document.getElementById('favicon').href = 'icons/yilbasi-2027-192.png';
+          }
+        </script>
         <div>
           <h1 data-i18n="app.name"></h1>
           <p data-i18n="app.version"></p>
@@ -4278,7 +4285,7 @@
     // --- YENİ SÜRÜM BİLDİRİMİ ---
     // Yayındaki sayfanın kodu açık olandan farklıysa yenileme önerilir. Sürüm numarasına bakılmaz.
     // Yalnızca styles.css ya da sync.js değiştiyse fark edilmesi için aşağıdaki tarih de değiştirilmelidir.
-    // Yayın: 2026-12-29
+    // Yayın: 2027-01-02
     const OWN_CODE = document.currentScript.textContent;
     const UPDATE_CHECK_MS = 15 * 60 * 1000;
     let lastUpdateCheck = navigator.onLine ? Date.now() : 0; // Bağlantı varken açılan sayfa zaten günceldir.
